@@ -12,8 +12,10 @@ setInterval(() => {
 
 function iniciarTudo() {
   if (typeof Globe === 'undefined') { setTimeout(iniciarTudo, 300); return; }
-  world = Globe()(document.getElementById('globo'))
-    .width(window.innerWidth).height(window.innerHeight)
+  const boxGlobo = document.getElementById('globo');
+  world = Globe()(boxGlobo)
+    .width(boxGlobo.clientWidth || window.innerWidth * 0.58)
+    .height(boxGlobo.clientHeight || window.innerHeight)
     .globeImageUrl(cdn + 'earth-blue-marble.jpg')
     .bumpImageUrl(cdn + 'earth-topology.png')
     .backgroundImageUrl(cdn + 'night-sky.png')
@@ -26,16 +28,21 @@ function iniciarTudo() {
   world.controls().autoRotate = true;
   world.controls().autoRotateSpeed = 0.5;
 
-  const globoEl = document.getElementById('globo');
-  globoEl.addEventListener('pointerdown', () => {
+  boxGlobo.addEventListener('pointerdown', () => {
     world.controls().autoRotate = false;
     clearTimeout(timerInatividade);
   });
-  globoEl.addEventListener('pointerup', () => {
+  boxGlobo.addEventListener('pointerup', () => {
     clearTimeout(timerInatividade);
     timerInatividade = setTimeout(() => {
       world.controls().autoRotate = true;
     }, 10000);
+  });
+
+  window.addEventListener('resize', () => {
+    if (world && boxGlobo) {
+      world.width(boxGlobo.clientWidth).height(boxGlobo.clientHeight);
+    }
   });
 
   lerClima(atual.lat, atual.lng, atual.nome, true);
@@ -45,7 +52,7 @@ window.onload = iniciarTudo;
 function retomarOrbita() {
   clearTimeout(timerInatividade);
   world.controls().autoRotate = true;
-  world.pointOfView({ lat: atual.lat, lng: atual.lng, altitude: 0.25 }, 1500);
+  world.pointOfView({ lat: atual.lat, lng: atual.lng, altitude: 0.28 }, 1500);
 }
 
 async function pesquisar() {
@@ -114,7 +121,6 @@ async function lerClima(lat, lng, nome, mover) {
       chuva3h = data.hourly.precipitation.slice(0, 3).reduce((a, b) => a + b, 0).toFixed(1);
     }
 
-    // Classificação estilo alerta oficial do celular (Amarelo = Atenção, Vermelho = Perigo)
     let nivel = 'NORMAL';
     let tituloAlerta = '';
     let descAlerta = '';
@@ -162,7 +168,14 @@ async function lerClima(lat, lng, nome, mover) {
     world.ringsData([{ lat, lng, cor: corGlobo }]);
     world.labelsData([{ lat, lng, nome: nome.split(',')[0] }]);
     world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
-    if (mover) retomarOrbita();
+    if (mover) {
+      retomarOrbita();
+      // Atualiza o Radar de Nuvens Windy no quadrante superior direito
+      const hostWindy = 'embed.' + 'windy.' + 'com';
+      const urlWindy = ['https:', '', hostWindy, 'embed2.html'].join('/') + `?lat=${lat}&lon=${lng}&zoom=9&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`;
+      const frame = document.getElementById('mapaWindy');
+      if (frame) frame.src = urlWindy;
+    }
 
     reg = {
       nome, chuva, chuva3h, solo, temp: c.temperature_2m, umid, vento,
@@ -180,8 +193,8 @@ async function lerClima(lat, lng, nome, mover) {
           <div style="font-size:11px; color:#8ecae6;">${infoClima.texto} • Sensação ${sensacao}°C</div>
         </div>
         <div style="text-align:right;">
-          <span style="font-size:24px;">${infoClima.icone}</span>
-          <span style="font-size:20px; font-weight:bold; color:#fff;">${Math.round(c.temperature_2m)}°</span>
+          <span style="font-size:22px;">${infoClima.icone}</span>
+          <span style="font-size:19px; font-weight:bold; color:#fff;">${Math.round(c.temperature_2m)}°</span>
         </div>
       </div>
       <div class="grid">
@@ -204,10 +217,4 @@ function gerarNF() {
 
   document.getElementById('printArea').innerHTML = `
     <div style="font-family: Arial, sans-serif; color: #1a1a1a; border: 2px solid #0f172a; padding: 25px; max-width: 800px; margin: auto;">
-      <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 15px;">
-        <div>
-          <h2 style="margin: 0; font-size: 18px; color: #0f172a;">RADAR CÍVICO • INTELIGÊNCIA GEOESPACIAL</h2>
-          <div style="font-size: 10px; color: #475569;">SISTEMA INTEGRADO DE MONITORAMENTO HIDROMETEOROLÓGICO E PREVENÇÃO</div>
-        </div>
-        <div style="text-align: right; font-size: 11px;">
-        
+  
