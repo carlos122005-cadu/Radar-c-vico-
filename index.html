@@ -2,236 +2,45 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Radar Cívico • Comando Aeroespacial 3D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Radar Cívico • Comando 3D</title>
   <style>
     * { box-sizing: border-box; }
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #00050d; color: #e0fbfc; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow: hidden; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #00050d; color: #e0fbfc; font-family: sans-serif; overflow: hidden; }
     #globo { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
-    
-    /* Borda de alerta crítico na tela inteira */
-    body.alerta-tela::after {
-      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 20;
-      border: 4px solid #ff0055; box-shadow: inset 0 0 30px rgba(255, 0, 85, 0.6);
-      animation: pulsarBorda 1.5s infinite;
-    }
-    @keyframes pulsarBorda { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-
-    #painel {
-      position: absolute; top: 12px; left: 12px; z-index: 10;
-      background: rgba(4, 14, 28, 0.88);
-      padding: 14px; border: 1px solid rgba(0, 245, 212, 0.45);
-      border-radius: 12px; width: 335px; max-width: 94vw;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75);
-    }
-
-    /* Barra de Relógio Duplo e Status */
-    .relogio-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      background: rgba(0, 245, 212, 0.08); padding: 6px 10px;
-      border-radius: 6px; margin-bottom: 10px; font-family: monospace; font-size: 11px;
-      border: 1px solid rgba(0, 245, 212, 0.2);
-    }
-    .relogio-local { color: #00f5d4; font-weight: bold; font-size: 12px; }
-    .relogio-utc { color: #8ecae6; }
-
-    h2 { margin: 0 0 10px 0; font-size: 15px; color: #fff; letter-spacing: 0.8px; display: flex; align-items: center; justify-content: space-between; }
-    .tag-live { font-size: 9px; background: #ff0055; color: #fff; padding: 2px 6px; border-radius: 4px; animation: piscar 1.5s infinite; }
-    @keyframes piscar { 50% { opacity: 0.4; } }
-
+    #painel { position: absolute; top: 12px; left: 12px; z-index: 10; background: rgba(4, 14, 28, 0.9); padding: 14px; border: 1px solid #00f5d4; border-radius: 12px; width: 320px; max-width: 92vw; backdrop-filter: blur(8px); }
+    .relogio { display: flex; justify-content: space-between; background: rgba(0, 245, 212, 0.1); padding: 6px 8px; border-radius: 6px; margin-bottom: 8px; font-family: monospace; font-size: 12px; color: #00f5d4; }
+    h2 { margin: 0 0 10px 0; font-size: 15px; color: #fff; display: flex; justify-content: space-between; }
+    .live { font-size: 10px; background: #ff0055; padding: 2px 6px; border-radius: 4px; }
     .busca { display: flex; gap: 6px; margin-bottom: 10px; }
-    input {
-      flex: 1; padding: 8px 10px; border-radius: 7px;
-      border: 1px solid rgba(0, 245, 212, 0.4);
-      background: rgba(0, 8, 18, 0.95); color: #fff; font-size: 13px; outline: none;
-    }
-    button {
-      padding: 8px 12px; border-radius: 7px; border: none;
-      background: #00f5d4; color: #000814; font-weight: bold; font-size: 12px; cursor: pointer;
-    }
-
-    .card {
-      background: rgba(255, 255, 255, 0.04); padding: 11px;
-      border-radius: 8px; font-size: 12px; line-height: 1.5;
-      border-left: 3px solid #00f5d4;
-    }
-    .alerta-chuva { border-left: 4px solid #00bbf9; background: rgba(0, 187, 249, 0.14); }
-    .alerta-critico { border-left: 4px solid #ff0055; background: rgba(255, 0, 85, 0.2); }
-
-    .grid-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-    .dado-box { background: rgba(0, 0, 0, 0.4); padding: 6px 8px; border-radius: 6px; }
-    .dado-label { font-size: 9px; color: #8ecae6; text-transform: uppercase; }
-    .dado-valor { font-size: 14px; font-weight: bold; color: #fff; }
-
-    .tendencia { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 11px; color: #ffd166; }
-
-    .acoes-gov { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-    .btn-gov { background: rgba(0, 245, 212, 0.15); color: #00f5d4; border: 1px solid rgba(0, 245, 212, 0.5); font-size: 11px; padding: 7px; }
-    .btn-sirene-on { background: #ff0055; color: #fff; border: none; }
-
-    .rodape { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 10px; color: #8ecae6; font-family: monospace; }
-
-    /* Estilo exclusivo para impressão do Relatório Oficial / Nota Fiscal */
-    #relatorioPrint { display: none; }
-    @media print {
-      body * { visibility: hidden; }
-      #relatorioPrint, #relatorioPrint * { visibility: visible; }
-      #relatorioPrint {
-        display: block; position: absolute; left: 0; top: 0; width: 100%;
-        background: #fff; color: #000; padding: 25px; font-family: Arial, sans-serif;
-      }
-    }
+    input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #00f5d4; background: #000a14; color: #fff; font-size: 13px; }
+    button { padding: 8px 12px; border-radius: 6px; border: none; background: #00f5d4; color: #000; font-weight: bold; font-size: 12px; cursor: pointer; }
+    .card { background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; font-size: 12px; border-left: 3px solid #00f5d4; line-height: 1.5; }
+    .critico { border-left-color: #ff0055; background: rgba(255,0,85,0.2); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .box { background: rgba(0,0,0,0.4); padding: 6px; border-radius: 5px; }
+    .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .btn-sec { background: rgba(0,245,212,0.15); color: #00f5d4; border: 1px solid #00f5d4; }
+    .rodape { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #8ecae6; }
+    #printArea { display: none; }
+    @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { display: block; position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 20px; } }
   </style>
-  <script>
-    const s = document.createElement('script');
-    s.src = ['https:', '', 'unpkg.com', 'globe.gl'].join('/');
-    s.onload = () => iniciarGlobo();
-    document.head.appendChild(s);
-  </script>
+  <script src="https://unpkg.com"></script>
 </head>
 <body>
   <div id="painel">
-    <div class="relogio-bar">
-      <span class="relogio-local" id="relogioLocal">--:--:--</span>
-      <span class="relogio-utc" id="relogioUTC">UTC --:--</span>
+    <div class="relogio"><span id="horaLocal">--:--:--</span><span id="horaUTC">UTC --:--</span></div>
+    <h2><span>🛰️ RADAR CÍVICO PRO</span><span class="live">AO VIVO</span></h2>
+    <div class="busca"><input type="text" id="cidadeInput" placeholder="Cidade (ex: Cordeiro)"><button onclick="pesquisar()">Ir</button></div>
+    <div id="cardDados" class="card">Iniciando satélites...</div>
+    <div class="acoes">
+      <button class="btn-sec" onclick="gerarNF()">📄 Relatório / NF</button>
+      <button class="btn-sec" onclick="retomarOrbita()">🔄 Orbitar</button>
     </div>
-
-    <h2>
-      <span>🛰️ RADAR CÍVICO PRO</span>
-      <span class="tag-live">AO VIVO</span>
-    </h2>
-    
-    <div class="busca">
-      <input type="text" id="cidadeInput" placeholder="Cidade (ex: Cordeiro, Cantagalo)">
-      <button onclick="pesquisar()">Buscar</button>
-    </div>
-    
-    <div id="cardDados" class="card">Sincronizando telemetria...</div>
-
-    <div class="acoes-gov">
-      <button class="btn-gov" onclick="gerarRelatorioMensal()">📄 Relatório / NF</button>
-      <button class="btn-gov" id="btnSirene" onclick="alternarSirene()">🔕 Sirene: OFF</button>
-    </div>
-
-    <div class="rodape">
-      <span id="contadorVarredura">Varredura em: 03:00</span>
-      <span style="cursor:pointer; text-decoration:underline;" onclick="retomarOrbita()">Orbitar 🔄</span>
-    </div>
+    <div class="rodape"><span id="timerTxt">Varredura: 03:00</span><span>v2.0 SaaS</span></div>
   </div>
-
   <div id="globo"></div>
-
-  <!-- Documento Oficial oculto que aparece na hora de gerar o Boletim / Relatório de Nota Fiscal -->
-  <div id="relatorioPrint"></div>
-
-  <script>
-    let world, sireneAtiva = false, segundosRestantes = 180;
-    const cdn = ['https:', '', 'unpkg.com', 'three-globe', 'example', 'img', ''].join('/');
-    let cidadeAtual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 };
-    let ultimoRegistro = {};
-
-    // Relógio duplo + Cronômetro de 3 minutos
-    setInterval(() => {
-      const agora = new Date();
-      document.getElementById('relogioLocal').innerText = agora.toLocaleTimeString('pt-BR');
-      const utcH = agora.getUTCHours().toString().padStart(2, '0');
-      const utcM = agora.getUTCMinutes().toString().padStart(2, '0');
-      document.getElementById('relogioUTC').innerText = `UTC ${utcH}:${utcM}Z`;
-
-      segundosRestantes--;
-      if (segundosRestantes <= 0) {
-        segundosRestantes = 180;
-        carregarClimaReal(cidadeAtual.lat, cidadeAtual.lng, cidadeAtual.nome, false);
-      }
-      const min = Math.floor(segundosRestantes / 60).toString().padStart(2, '0');
-      const seg = (segundosRestantes % 60).toString().padStart(2, '0');
-      document.getElementById('contadorVarredura').innerText = `Próxima leitura: ${min}:${seg}`;
-    }, 1000);
-
-    function alternarSirene() {
-      sireneAtiva = !sireneAtiva;
-      const btn = document.getElementById('btnSirene');
-      btn.innerText = sireneAtiva ? '🔔 Sirene: ON' : '🔕 Sirene: OFF';
-      btn.className = sireneAtiva ? 'btn-gov btn-sirene-on' : 'btn-gov';
-      if (sireneAtiva) tocarBip();
-    }
-
-    function tocarBip() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.25);
-      } catch (e) {}
-    }
-
-    function iniciarGlobo() {
-      world = Globe()(document.getElementById('globo'))
-        .width(window.innerWidth)
-        .height(window.innerHeight)
-        .globeImageUrl(cdn + 'earth-blue-marble.jpg')
-        .bumpImageUrl(cdn + 'earth-topology.png')
-        .backgroundImageUrl(cdn + 'night-sky.png')
-        .atmosphereColor('#00bbf9')
-        .atmosphereAltitude(0.18)
-        .ringColor(d => d.cor)
-        .ringMaxRadius(4.5)
-        .ringPropagationSpeed(1.8)
-        .ringRepeatPeriod(900)
-        .arcsData([])
-        .arcColor(() => ['#00f5d4', '#ff0055'])
-        .arcDashLength(0.4)
-        .arcDashGap(0.2)
-        .arcDashAnimateTime(1500)
-        .labelsData([])
-        .labelText(d => d.nome)
-        .labelSize(0.15)
-        .labelDotRadius(0.05)
-        .labelColor(() => '#ffffff');
-
-      world.controls().autoRotate = true;
-      world.controls().autoRotateSpeed = 0.45;
-
-      document.getElementById('globo').addEventListener('pointerdown', () => {
-        world.controls().autoRotate = false;
-      });
-
-      const params = new URLSearchParams(window.location.search);
-      const cidadeUrl = params.get('cidade');
-      if (cidadeUrl) {
-        document.getElementById('cidadeInput').value = cidadeUrl;
-        pesquisar();
-      } else {
-        carregarClimaReal(cidadeAtual.lat, cidadeAtual.lng, cidadeAtual.nome, true);
-      }
-    }
-
-    function retomarOrbita() {
-      world.controls().autoRotate = true;
-      world.pointOfView({ lat: cidadeAtual.lat, lng: cidadeAtual.lng, altitude: 0.25 }, 1500);
-    }
-
-    async function pesquisar() {
-      const termo = document.getElementById('cidadeInput').value.trim();
-      if (!termo) return;
-      document.getElementById('cardDados').innerHTML = `Localizando <b>${termo}</b>...`;
-
-      try {
-        const geoUrl = ['https:', '', 'https://open-meteo.com', 'v1', 'search'].join('/') +
-          '?name=' + encodeURIComponent(termo) + '&count=1&language=pt&format=json';
-        const res = await fetch(geoUrl);
-        const data = await res.json();
-
-        if (data.results && data.results.length > 0) {
-          const item = data.results[0];
-          const estado = item.admin1 ? `, ${item.admin1}` : '';
-          const nomeCompleto = `${item.name}${estado} (${item.country_code})`;
-          cidadeAtual = { nome: nomeCompleto, lat: item.latitude, lng: item.longitude };
-          segundosRestantes = 180;
-          carregarClimaReal(item.latitude, item.longitude, nomeCompleto, true);
-        } else {
-    
+  <div id="printArea"></div>
+  <script src="app.js"></script>
+</body>
+</html>
