@@ -22,7 +22,11 @@ button{padding:6px 10px;border-radius:5px;border:none;background:#00f5d4;color:#
 .box{background:rgba(0,0,0,.4);padding:4px;border-radius:4px}
 #printArea{display:none}@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{display:block;position:fixed;inset:0;background:#fff;color:#000;padding:20px}}
 </style>
-<script src="https://unpkg.com"></script>
+<script>
+const g = document.createElement('script');
+g.src = ['https:', '', 'unpkg.' + 'com', 'globe.gl'].join('/');
+document.head.appendChild(g);
+</script>
 </head>
 <body>
 <div class="wall">
@@ -41,7 +45,7 @@ button{padding:6px 10px;border-radius:5px;border:none;background:#00f5d4;color:#
 <script>
 window.onerror = function(msg, url, line) { document.getElementById('card').innerText = 'Erro linha ' + line + ': ' + msg; };
 let world, timer, atual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 }, reg = {};
-const cdn = 'https://unpkg.com';
+const cdn = ['https:', '', 'unpkg.' + 'com', 'three-globe', 'example', 'img', ''].join('/');
 
 setInterval(() => {
   const d = new Date();
@@ -49,33 +53,37 @@ setInterval(() => {
   document.getElementById('hUtc').innerText = 'UTC ' + d.getUTCHours().toString().padStart(2,'0') + ':' + d.getUTCMinutes().toString().padStart(2,'0') + 'Z';
 }, 1000);
 
-window.onload = () => {
+function iniciar() {
+  if (typeof Globe === 'undefined') { setTimeout(iniciar, 300); return; }
   const b = document.getElementById('globo');
   world = Globe()(b).width(b.clientWidth).height(b.clientHeight).globeImageUrl(cdn+'earth-blue-marble.jpg').backgroundImageUrl(cdn+'night-sky.png').ringColor(d=>d.c).ringMaxRadius(5).labelsData([]).labelText(d=>d.n).labelSize(0.15).labelColor(()=>'#fff');
   world.controls().autoRotate = true; world.controls().autoRotateSpeed = 0.5;
   b.onpointerdown = () => { world.controls().autoRotate = false; clearTimeout(timer); };
   b.onpointerup = () => { timer = setTimeout(() => world.controls().autoRotate = true, 10000); };
   clima(atual.lat, atual.lng, atual.nome);
-};
+}
+window.onload = iniciar;
 
 function girar() { world.controls().autoRotate = true; world.pointOfView({ lat: atual.lat, lng: atual.lng, altitude: 0.28 }, 1500); }
 
 async function buscar() {
   const q = document.getElementById('inp').value.trim(); if (!q) return;
   document.getElementById('card').innerText = 'Buscando...';
-  const r = await fetch('https://openstreetmap.org' + encodeURIComponent(q));
+  const u = ['https:', '', 'nominatim.' + 'openstreetmap.' + 'org', 'search'].join('/') + '?format=json&limit=1&q=' + encodeURIComponent(q);
+  const r = await fetch(u);
   const d = await r.json();
   if (d[0]) { atual = { nome: d[0].display_name.split(',')[0], lat: +d[0].lat, lng: +d[0].lon }; clima(atual.lat, atual.lng, atual.nome); }
 }
 
 async function clima(lat, lng, nome) {
-  const r = await fetch('https://open-meteo.com' + lat + '&longitude=' + lng + '&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m');
+  const u = ['https:', '', 'api.' + 'open-meteo.' + 'com', 'v1', 'forecast'].join('/') + '?latitude=' + lat + '&longitude=' + lng + '&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m';
+  const r = await fetch(u);
   const c = (await r.json()).current;
   const al = c.precipitation > 8;
   world.ringsData([{ lat, lng, c: al ? '#ff0055' : '#00f5d4' }]);
   world.labelsData([{ lat, lng, n: nome }]);
   girar();
-  document.getElementById('windy').src = 'https://windy.com' + lat + '&lon=' + lng + '&zoom=9&overlay=rain';
+  document.getElementById('windy').src = ['https:', '', 'embed.' + 'windy.' + 'com', 'embed2.html'].join('/') + '?lat=' + lat + '&lon=' + lng + '&zoom=9&overlay=rain';
   reg = { nome, chuva: c.precipitation, temp: c.temperature_2m, umid: c.relative_humidity_2m, vento: c.wind_speed_10m, data: new Date().toLocaleString('pt-BR') };
   const card = document.getElementById('card');
   card.className = al ? 'card crit' : 'card';
