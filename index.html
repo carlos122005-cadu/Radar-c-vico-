@@ -135,19 +135,35 @@ async function buscar() {
 
 async function salvarBanco(nome, lat, lng, chuva, solo, al) {
   try {
-    if (typeof supabase === 'undefined') return;
-    const db = supabase.createClient(supaUrl, supaKey);
-    const { error } = await db.from('monitoramento_clima').insert([{
-      cidade: nome, latitude: lat, longitude: lng,
-      chuva_mm: chuva, umidade_solo: solo, nivel_alerta: al ? 'CRITICO' : 'NORMAL'
-    }]);
-    if (!error) {
-      const { count } = await db.from('monitoramento_clima').select('*', { count: 'exact', head: true });
-      if (count) totalReg = count;
-      document.getElementById('dbStatus').innerHTML = `<span style="color:#10b981">● DB SYNC: ${totalReg} REGISTROS</span>`;
+    const endpoint = supaUrl + '/rest/v1/monitoramento_clima';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'apikey': supaKey,
+        'Authorization': 'Bearer ' + supaKey,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify({
+        cidade: nome,
+        latitude: lat,
+        longitude: lng,
+        chuva_mm: chuva,
+        umidade_solo: solo,
+        nivel_alerta: al ? 'CRITICO' : 'NORMAL'
+      })
+    });
+    if (res.ok) {
+      totalReg++;
+      document.getElementById('dbStatus').innerHTML = `<span style="color:#10b981">● DB SYNC: OK</span>`;
+    } else {
+      document.getElementById('dbStatus').innerText = 'DB ERR: ' + res.status;
     }
-  } catch (e) {}
+  } catch (e) {
+    document.getElementById('dbStatus').innerText = 'DB OFFLINE';
+  }
 }
+  
 
 async function clima(lat, lng, nome, mover) {
   try {
