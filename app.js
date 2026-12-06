@@ -77,18 +77,27 @@ async function lerClima(lat, lng, nome, mover) {
     const c = data.current;
     const chuva = c.precipitation || c.rain || 0;
     const umid = c.relative_humidity_2m || 0;
-    // Índice estimado de saturação/risco cruzando chuva e umidade relativa
     const solo = Math.min(99, Math.round((umid * 0.45) + (chuva * 4)));
-    const alerta = chuva > 5 || solo > 65 || c.weather_code >= 80;
 
+    // Classificação automática do tipo de incidente
+    let tipoIncidente = '';
+    if (chuva > 15 || c.weather_code >= 95) tipoIncidente = '⛈️ TEMPESTADE SEVERA / ALAGAMENTO';
+    else if (chuva > 2 || c.weather_code >= 80) tipoIncidente = '🌊 CHUVA INTENSA / RISCO DE ENCHENTE';
+    else if (solo > 65) tipoIncidente = '⛰️ SOLO SATURADO / RISCO DE DESLIZAMENTO';
+    else if (c.temperature_2m > 33 && umid < 35) tipoIncidente = '🔥 ALERTA DE SECA / RISCO DE INCÊNDIO';
+
+    const alerta = tipoIncidente !== '';
     let blocoAlerta = '';
+    let localExato = 'Operação Normal';
+
     if (alerta) {
-      const localExato = await buscarEnderecoGPS(lat, lng);
+      localExato = await buscarEnderecoGPS(lat, lng);
       const domMaps = 'maps.' + 'google.' + 'com';
       const linkMaps = ['https:', '', domMaps, `?q=${lat},${lng}`].join('/');
-      blocoAlerta = `<div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.2); font-size:11px;">
-        ⚠️ <b>Foco detectado:</b> ${localExato}<br>
-        <a href="${linkMaps}" target="_blank" style="color:#00f5d4; font-weight:bold;">📍 Abrir Rota Exata no GPS</a>
+      blocoAlerta = `<div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.2); font-size:11px; line-height:1.4;">
+        <div style="color:#ffd166; font-weight:bold; margin-bottom:2px;">${tipoIncidente}</div>
+        📍 <b>Local GPS:</b> ${localExato}<br>
+        <a href="${linkMaps}" target="_blank" style="color:#00f5d4; font-weight:bold; display:inline-block; margin-top:3px;">🗺️ Abrir Rota Exata no GPS</a>
       </div>`;
     }
 
@@ -97,7 +106,13 @@ async function lerClima(lat, lng, nome, mover) {
     world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
     if (mover) retomarOrbita();
 
-    reg = { nome, chuva, solo, temp: c.temperature_2m, umid, data: new Date().toLocaleString('pt-BR') };
+    reg = {
+      nome, chuva, solo, temp: c.temperature_2m, umid,
+      incidente: tipoIncidente || 'Normalidade Operacional',
+      local: localExato,
+      data: new Date().toLocaleString('pt-BR')
+    };
+
     const card = document.getElementById('cardDados');
     card.className = alerta ? 'card critico' : 'card';
     card.innerHTML = `<b>📍 ${nome}</b><div class="grid">
@@ -115,7 +130,8 @@ function gerarNF() {
   document.getElementById('printArea').innerHTML = `<h2>RADAR CÍVICO • RELATÓRIO MENSAL (NOTA FISCAL)</h2>
     <p><b>Município:</b> ${reg.nome} | <b>Emissão:</b> ${reg.data}</p>
     <p><b>Disponibilidade SLA:</b> 99,9% Online (Varredura a cada 3 minutos)</p>
-    <p><b>Última Telemetria:</b> Chuva ${reg.chuva}mm | Risco Solo ${reg.solo}% | Temp ${reg.temp}°C</p>
+    <p><b>Status / Incidente:</b> ${reg.incidente} (${reg.local})</p>
+    <p><b>Última Telemetria:</b> Chuva ${reg.chuva}mm | Risco Solo ${reg.solo}% | Umidade ${reg.umid}% | Temp ${reg.temp}°C</p>
     <br><p>____________________________________<br>Assinatura Responsável / Prefeitura</p>`;
   window.print();
-}
+    }
