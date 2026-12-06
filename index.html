@@ -3,26 +3,69 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Radar Cívico • Inteligência 3D</title>
+<title>RADAR CÍVICO • ORBITAL COMMAND</title>
 <style>
 *{box-sizing:border-box}
-body,html{margin:0;padding:0;width:100%;height:100%;background:#00050d;color:#e0fbfc;font-family:-apple-system,BlinkMacSystemFont,sans-serif;overflow:hidden}
+body,html{margin:0;padding:0;width:100%;height:100%;background:#000205;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden}
 #globo{position:fixed;inset:0;width:100vw;height:100vh;z-index:1}
-#painel{position:fixed;top:16px;left:16px;z-index:10;width:320px;max-width:92vw;background:rgba(4,14,28,0.82);border:1px solid rgba(0,245,212,0.4);border-radius:14px;padding:15px;backdrop-filter:blur(12px);box-shadow:0 12px 40px rgba(0,0,0,0.8)}
-.rel{display:flex;justify-content:space-between;background:rgba(0,245,212,0.08);padding:6px 10px;border-radius:8px;font-family:monospace;font-size:12px;color:#00f5d4;margin-bottom:10px}
-.topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.titulo{font-size:15px;font-weight:bold;color:#fff;letter-spacing:0.5px}
-.live{font-size:10px;background:#ff0055;color:#fff;padding:2px 7px;border-radius:20px;font-weight:bold}
-.busca{display:flex;gap:6px;margin-bottom:12px}
-input{flex:1;padding:8px 10px;border-radius:8px;border:1px solid rgba(0,245,212,0.4);background:rgba(0,10,20,0.9);color:#fff;font-size:13px;outline:none}
-button{padding:8px 13px;border-radius:8px;border:none;background:#00f5d4;color:#000814;font-weight:bold;font-size:12px;cursor:pointer}
-.card{background:rgba(255,255,255,0.05);padding:12px;border-radius:10px;font-size:12px;border-left:3px solid #00f5d4;line-height:1.45}
-.crit{border-left-color:#ff0055;background:rgba(255,0,85,0.18)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-.box{background:rgba(0,0,0,0.45);padding:6px 8px;border-radius:6px;font-size:11px}
-.acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.btn-sec{background:rgba(0,245,212,0.14);color:#00f5d4;border:1px solid rgba(0,245,212,0.4)}
-.rodape{display:flex;justify-content:space-between;margin-top:10px;font-size:10px;color:#8ecae6}
+
+/* HUD Aeroespacial Minimalista */
+#hud{
+  position:fixed;top:12px;left:12px;right:12px;z-index:10;
+  max-width:380px;margin:0 auto;
+  background:rgba(6,11,19,0.78);
+  border:1px solid rgba(56,189,248,0.3);
+  border-radius:10px;padding:12px;
+  backdrop-filter:blur(16px);
+  box-shadow:0 20px 50px rgba(0,0,0,0.9);
+}
+.telemetria-top{
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:monospace;font-size:10px;color:#38bdf8;
+  border-bottom:1px solid rgba(56,189,248,0.18);
+  padding-bottom:6px;margin-bottom:8px;letter-spacing:0.8px;
+}
+.status-dot{display:inline-block;width:6px;height:6px;background:#10b981;border-radius:50%;margin-right:4px;box-shadow:0 0 8px #10b981}
+
+.header-main{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.brand{font-size:13px;font-weight:700;letter-spacing:1.5px;color:#fff;text-transform:uppercase}
+.gps-coords{font-family:monospace;font-size:10px;color:#94a3b8}
+
+.search-bar{display:flex;gap:5px;margin-bottom:10px}
+input{
+  flex:1;padding:7px 10px;border-radius:6px;
+  border:1px solid rgba(148,163,184,0.3);
+  background:rgba(15,23,42,0.8);color:#fff;font-size:12px;outline:none;
+}
+input:focus{border-color:#38bdf8}
+button{
+  padding:7px 12px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);
+  background:rgba(56,189,248,0.15);color:#38bdf8;
+  font-weight:600;font-size:11px;letter-spacing:0.5px;cursor:pointer;text-transform:uppercase;
+}
+button:active{background:#38bdf8;color:#000}
+
+.data-panel{
+  background:rgba(15,23,42,0.55);padding:10px;border-radius:8px;
+  border-left:2px solid #38bdf8;font-size:12px;
+}
+.data-panel.crit{border-left-color:#f43f5e;background:rgba(244,63,94,0.12)}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+.m-box{background:rgba(2,6,23,0.6);padding:5px;border-radius:5px;text-align:center}
+.m-lbl{font-size:9px;color:#94a3b8;text-transform:uppercase}
+.m-val{font-family:monospace;font-size:12px;font-weight:bold;color:#fff;margin-top:2px}
+
+.footer-hud{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px}
+.btn-mini{flex:1;padding:6px;font-size:10px;background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.15);color:#e2e8f0}
+
+/* Mira espacial no canto inferior */
+.orbital-footer{
+  position:fixed;bottom:12px;left:16px;right:16px;z-index:5;
+  display:flex;justify-content:space-between;pointer-events:none;
+  font-family:monospace;font-size:10px;color:rgba(148,163,184,0.7);
+}
+
 #printArea{display:none}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{display:block;position:fixed;inset:0;background:#fff;color:#000;padding:25px}}
 </style>
@@ -35,16 +78,34 @@ document.head.appendChild(g);
 <body>
 <div id="globo"></div>
 
-<div id="painel">
-  <div class="rel"><span id="hLoc">--:--:--</span><span id="hUtc">UTC --:--</span></div>
-  <div class="topo"><span class="titulo">🛰️ RADAR CÍVICO PRO</span><span class="live">AO VIVO</span></div>
-  <div class="busca"><input id="inp" placeholder="Pesquisar cidade (ex: Cordeiro)"><button onclick="buscar()">Ir</button></div>
-  <div id="card" class="card">Sincronizando satélites...</div>
-  <div class="acoes">
-    <button class="btn-sec" onclick="nf()">📄 Relatório NF</button>
-    <button class="btn-sec" onclick="girar()">🔄 Orbitar</button>
+<div id="hud">
+  <div class="telemetria-top">
+    <span><span class="status-dot"></span>SAT-LINK ONLINE</span>
+    <span id="hLoc">--:--:--</span>
+    <span id="hUtc">UTC --:--</span>
   </div>
-  <div class="rodape"><span id="timer">Varredura: 03:00</span><span>v4.0 Clean Space</span></div>
+  
+  <div class="header-main">
+    <div class="brand">RADAR CÍVICO <span style="color:#38bdf8">X</span></div>
+    <div class="gps-coords" id="coordsTxt">-22.0286°, -42.3611°</div>
+  </div>
+
+  <div class="search-bar">
+    <input id="inp" placeholder="Alvo (ex: Cordeiro RJ, Cantagalo RJ)">
+    <button onclick="buscar()">SCAN</button>
+  </div>
+
+  <div id="card" class="data-panel">Inicializando telemetria orbital...</div>
+
+  <div class="footer-hud">
+    <button class="btn-mini" onclick="nf()">📄 Boletim / NF</button>
+    <button class="btn-mini" onclick="girar()">🎯 Travar Órbita</button>
+  </div>
+</div>
+
+<div class="orbital-footer">
+  <span id="timer">NEXT SCAN: 03:00</span>
+  <span>ALT: 550 KM • LEO CONSTELLATION</span>
 </div>
 
 <div id="printArea"></div>
@@ -59,25 +120,35 @@ setInterval(() => {
   document.getElementById('hUtc').innerText = 'UTC ' + d.getUTCHours().toString().padStart(2,'0') + ':' + d.getUTCMinutes().toString().padStart(2,'0') + 'Z';
   segs--;
   if (segs <= 0) { segs = 180; clima(atual.lat, atual.lng, atual.nome, false); }
-  document.getElementById('timer').innerText = 'Varredura: 0' + Math.floor(segs/60) + ':' + (segs%60).toString().padStart(2,'0');
+  document.getElementById('timer').innerText = 'NEXT SCAN: 0' + Math.floor(segs/60) + ':' + (segs%60).toString().padStart(2,'0');
 }, 1000);
 
 function iniciar() {
   if (typeof Globe === 'undefined') { setTimeout(iniciar, 300); return; }
   const b = document.getElementById('globo');
+
+  // Gera constelação de satélites em órbita baixa (estilo Starlink)
+  const sats = [...Array(24).keys()].map(i => ({
+    lat: (Math.sin(i) * 60),
+    lng: (i * 15) - 180,
+    alt: 0.12
+  }));
+
   world = Globe()(b)
     .width(window.innerWidth)
     .height(window.innerHeight)
     .globeImageUrl(cdn + 'earth-blue-marble.jpg')
+    .bumpImageUrl(cdn + 'earth-topology.png')
     .backgroundImageUrl(cdn + 'night-sky.png')
-    .atmosphereColor('#00bbf9')
-    .atmosphereAltitude(0.18)
-    .ringColor(d => d.c).ringMaxRadius(5).ringPropagationSpeed(2)
-    .arcsData([]).arcColor(() => ['#00f5d4', '#ff0055']).arcDashLength(0.4).arcDashAnimateTime(1500)
-    .labelsData([]).labelText(d => d.n).labelSize(0.16).labelDotRadius(0.05).labelColor(() => '#fff');
+    .atmosphereColor('#38bdf8')
+    .atmosphereAltitude(0.16)
+    .ringColor(d => d.c).ringMaxRadius(4.5).ringPropagationSpeed(2.2)
+    .arcsData([]).arcColor(() => ['#38bdf8', '#f43f5e']).arcDashLength(0.5).arcDashGap(0.2).arcDashAnimateTime(1200)
+    .pointsData(sats).pointAltitude('alt').pointColor(() => 'rgba(56,189,248,0.65)').pointRadius(0.18)
+    .labelsData([]).labelText(d => d.n).labelSize(0.14).labelDotRadius(0.04).labelColor(() => '#f8fafc');
 
   world.controls().autoRotate = true;
-  world.controls().autoRotateSpeed = 0.5;
+  world.controls().autoRotateSpeed = 0.45;
 
   b.onpointerdown = () => { world.controls().autoRotate = false; clearTimeout(timer); };
   b.onpointerup = () => { timer = setTimeout(() => world.controls().autoRotate = true, 10000); };
@@ -90,13 +161,14 @@ window.onload = iniciar;
 function girar() {
   clearTimeout(timer);
   world.controls().autoRotate = true;
-  world.pointOfView({ lat: atual.lat, lng: atual.lng, altitude: 0.32 }, 1500);
+  // Desloca levemente o centro para o globo aparecer perfeito abaixo do HUD no celular
+  world.pointOfView({ lat: atual.lat + 4, lng: atual.lng, altitude: 0.38 }, 1500);
 }
 
 async function buscar() {
-  const q = document.getElementById('inp').value.trim();
+  let q = document.getElementById('inp').value.trim();
   if (!q) return;
-  document.getElementById('card').innerText = 'Localizando ' + q + '...';
+  document.getElementById('card').innerText = 'Rastreando coordenadas de ' + q + '...';
   try {
     const u = ['https:', '', 'nominatim.' + 'openstreetmap.' + 'org', 'search'].join('/') + '?format=json&limit=1&q=' + encodeURIComponent(q);
     const r = await fetch(u);
@@ -106,13 +178,14 @@ async function buscar() {
       segs = 180;
       clima(atual.lat, atual.lng, atual.nome, true);
     } else {
-      document.getElementById('card').innerText = 'Cidade não encontrada.';
+      document.getElementById('card').innerText = 'Alvo não localizado.';
     }
-  } catch (e) { document.getElementById('card').innerText = 'Erro na busca.'; }
+  } catch (e) { document.getElementById('card').innerText = 'Falha no uplink.'; }
 }
 
 async function clima(lat, lng, nome, mover) {
   try {
+    document.getElementById('coordsTxt').innerText = lat.toFixed(4) + '°, ' + lng.toFixed(4) + '°';
     const u = ['https:', '', 'api.' + 'open-meteo.' + 'com', 'v1', 'forecast'].join('/') + '?latitude=' + lat + '&longitude=' + lng + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code&timezone=auto';
     const r = await fetch(u);
     const c = (await r.json()).current;
@@ -122,40 +195,26 @@ async function clima(lat, lng, nome, mover) {
     const solo = Math.min(99, Math.round((umid * 0.45) + (chuva * 4)));
     const al = chuva > 8 || solo > 75 || (c.temperature_2m > 34 && umid < 30);
 
-    world.ringsData([{ lat, lng, c: al ? '#ff0055' : '#00f5d4' }]);
-    world.labelsData([{ lat, lng, n: nome.split(',')[0] }]);
-    world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
+    world.ringsData([{ lat, lng, c: al ? '#f43f5e' : '#38bdf8' }]);
+    world.labelsData([{ lat, lng, n: nome.split(',')[0].toUpperCase() }]);
+    world.arcsData([{ startLat: lat + 10, startLng: lng - 14, endLat: lat, endLng: lng }]);
     if (mover) girar();
 
-    reg = { nome, chuva, solo, temp: c.temperature_2m, umid, vento, data: new Date().toLocaleString('pt-BR') };
+    reg = { nome, chuva, solo, temp: c.temperature_2m, umid, vento, lat, lng, data: new Date().toLocaleString('pt-BR') };
     const card = document.getElementById('card');
-    card.className = al ? 'card crit' : 'card';
+    card.className = al ? 'data-panel crit' : 'data-panel';
     card.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-      '<div><b style="font-size:13px;color:#fff;">📍 ' + nome + '</b><div style="font-size:11px;color:#8ecae6;">Sensação ' + Math.round(c.apparent_temperature) + '°C</div></div>' +
-      '<div style="font-size:20px;font-weight:bold;color:#fff;">' + Math.round(c.temperature_2m) + '°C</div></div>' +
-      '<div class="grid">' +
-      '<div class="box">🌧️ Chuva: <b>' + chuva + ' mm</b></div>' +
-      '<div class="box">💨 Vento: <b>' + vento + ' km/h</b></div>' +
-      '<div class="box">⛰️ Solo: <b>' + solo + '%</b></div>' +
-      '<div class="box">💧 Ar: <b>' + umid + '%</b></div></div>';
-  } catch (e) { document.getElementById('card').innerText = 'Falha satélite.'; }
+      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+      '<div><b style="color:#fff;font-size:13px;">' + nome + '</b><div style="font-size:10px;color:#94a3b8;">STATUS: ' + (al ? '<span style="color:#f43f5e;font-weight:bold;">ALERTA CRÍTICO</span>' : '<span style="color:#10b981;">NOMINAL</span>') + '</div></div>' +
+      '<div style="font-family:monospace;font-size:20px;font-weight:bold;color:#38bdf8;">' + Math.round(c.temperature_2m) + '°C</div></div>' +
+      '<div class="metrics">' +
+      '<div class="m-box"><div class="m-lbl">Chuva</div><div class="m-val">' + chuva + 'mm</div></div>' +
+      '<div class="m-box"><div class="m-lbl">Vento</div><div class="m-val">' + vento + 'km/h</div></div>' +
+      '<div class="m-box"><div class="m-lbl">Solo</div><div class="m-val">' + solo + '%</div></div>' +
+      '<div class="m-box"><div class="m-lbl">Umidade</div><div class="m-val">' + umid + '%</div></div></div>';
+  } catch (e) { document.getElementById('card').innerText = 'Reconectando telemetria...'; }
 }
 
 function nf() {
   const agora = new Date();
-  const prot = 'RC-' + agora.getFullYear() + (agora.getMonth()+1).toString().padStart(2,'0') + '-' + Math.floor(1000 + Math.random() * 9000);
-  document.getElementById('printArea').innerHTML =
-    '<div style="border:2px solid #000;padding:25px;font-family:Arial,sans-serif;">' +
-    '<h2>RADAR CÍVICO • RELATÓRIO TÉCNICO MENSAL (NOTA FISCAL)</h2>' +
-    '<p><b>Protocolo:</b> ' + prot + ' | <b>Emissão:</b> ' + reg.data + '</p>' +
-    '<p><b>Município:</b> Prefeitura Municipal de ' + reg.nome + '</p>' +
-    '<p><b>SLA:</b> 99,9% Online (Varredura contínua a cada 3 minutos)</p>' +
-    '<hr><p><b>Telemetria:</b> Chuva ' + reg.chuva + ' mm | Vento ' + reg.vento + ' km/h | Solo ' + reg.solo + '% | Umidade ' + reg.umid + '% | Temp ' + reg.temp + '°C</p>' +
-    '<br><p>Atestamos a prestação regular do serviço para fins de liquidação de Nota Fiscal.</p>' +
-    '<br><br><p>____________________________________<br>Responsável Técnico / Fiscal do Contrato</p></div>';
-  window.print();
-}
-</script>
-</body>
-</html>
+  
