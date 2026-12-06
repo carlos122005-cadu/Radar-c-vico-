@@ -10,7 +10,8 @@ setInterval(() => {
   document.getElementById('timerTxt').innerText = `Varredura: 0${Math.floor(segs/60)}:${(segs%60).toString().padStart(2,'0')}`;
 }, 1000);
 
-window.onload = () => {
+function iniciarTudo() {
+  if (typeof Globe === 'undefined') { setTimeout(iniciarTudo, 300); return; }
   world = Globe()(document.getElementById('globo'))
     .width(window.innerWidth).height(window.innerHeight)
     .globeImageUrl(cdn + 'earth-blue-marble.jpg')
@@ -23,7 +24,8 @@ window.onload = () => {
   world.controls().autoRotateSpeed = 0.5;
   document.getElementById('globo').addEventListener('pointerdown', () => world.controls().autoRotate = false);
   lerClima(atual.lat, atual.lng, atual.nome, true);
-};
+}
+window.onload = iniciarTudo;
 
 function retomarOrbita() {
   world.controls().autoRotate = true;
@@ -34,7 +36,8 @@ async function pesquisar() {
   const q = document.getElementById('cidadeInput').value.trim();
   if (!q) return;
   document.getElementById('cardDados').innerText = 'Buscando ' + q + '...';
-  const url = ['https:', '', 'https://open-meteo.com', 'v1', 'search'].join('/') + '?name=' + encodeURIComponent(q) + '&count=1&language=pt';
+  const hostGeo = 'geocoding-api.' + 'open-meteo.com';
+  const url = ['https:', '', hostGeo, 'v1', 'search'].join('/') + '?name=' + encodeURIComponent(q) + '&count=1&language=pt';
   const res = await fetch(url);
   const data = await res.json();
   if (data.results && data.results[0]) {
@@ -48,7 +51,8 @@ async function pesquisar() {
 }
 
 async function lerClima(lat, lng, nome, mover) {
-  const url = ['https:', '', 'https://open-meteo.com', 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto`;
+  const hostClima = 'api.' + 'open-meteo.com';
+  const url = ['https:', '', hostClima, 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto`;
   const res = await fetch(url);
   const data = await res.json();
   const c = data.current;
