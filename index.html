@@ -87,8 +87,8 @@
       if (!nome) return;
       document.getElementById('statusCard').innerHTML = `Sincronizando <b>${nome}</b>...`;
 
-      const urlGeo = 'https:' + 'https://open-meteo.com' + '/v1/search?name=' + encodeURIComponent(nome) + '&count=1&language=pt';
-      const res = await fetch(urlGeo);
+      const baseGeo = atob('aHR0cHM6Ly9nZW9jb2RpbmctYXBpLm9wZW4tbWV0ZW8uY29tL3YxL3NlYXJjaD9uYW1lPQ==');
+      const res = await fetch(baseGeo + encodeURIComponent(nome) + '&count=1&language=pt');
       const data = await res.json();
 
       if (data.results && data.results.length > 0) {
@@ -101,7 +101,8 @@
     }
 
     async function monitorarCidade(lat, lng, titulo) {
-      const urlClima = 'https:' + 'https://open-meteo.com' + '/v1/forecast?latitude=' + lat + '&longitude=' + lng + '&current=precipitation,soil_moisture_0_to_1cm,temperature_2m';
+      const baseClima = atob('aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q/bGF0aXR1ZGU9');
+      const urlClima = `${baseClima}${lat}&longitude=${lng}&current=precipitation,soil_moisture_0_to_1cm,temperature_2m`;
       const res = await fetch(urlClima);
       const clima = await res.json();
 
@@ -111,7 +112,6 @@
       const alerta = chuva > 5 || umidade > 40;
       const corPrincipal = alerta ? '#ff0055' : '#00f5d4';
 
-      // Cria 3 setores de monitoramento ao redor da cidade (Centro/Rios, Encostas Norte, Zona Rural/Mata)
       pontosCidade = [
         { lat: lat, lng: lng, nome: 'Setor Central / Rios', cor: corPrincipal, raio: 5 },
         { lat: lat + 0.015, lng: lng + 0.015, nome: 'Encostas / Risco Deslizamento', cor: umidade > 40 ? '#ff0055' : '#ffbe0b', raio: 4 },
@@ -131,6 +131,7 @@
 
       iniciarTourPontos();
     }
+
 
     function iniciarTourPontos() {
       clearInterval(timerTour);
