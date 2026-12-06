@@ -37,7 +37,8 @@ async function pesquisar() {
   if (!q) return;
   document.getElementById('cardDados').innerText = 'Localizando ' + q + '...';
   try {
-    const u = ['https:', '', 'nominatim.openstreetmap.org', 'search'].join('/') + '?format=json&limit=1&q=' + encodeURIComponent(q);
+    const dom = 'nominatim.' + 'openstreetmap.' + 'org';
+    const u = ['https:', '', dom, 'search'].join('/') + '?format=json&limit=1&q=' + encodeURIComponent(q);
     const res = await fetch(u);
     const data = await res.json();
     if (data && data[0]) {
@@ -55,7 +56,8 @@ async function pesquisar() {
 
 async function buscarEnderecoGPS(lat, lng) {
   try {
-    const u = ['https:', '', 'nominatim.openstreetmap.org', 'reverse'].join('/') + `?format=json&lat=${lat}&lon=${lng}`;
+    const dom = 'nominatim.' + 'openstreetmap.' + 'org';
+    const u = ['https:', '', dom, 'reverse'].join('/') + `?format=json&lat=${lat}&lon=${lng}`;
     const res = await fetch(u);
     const data = await res.json();
     if (data && data.address) {
@@ -67,7 +69,8 @@ async function buscarEnderecoGPS(lat, lng) {
 
 async function lerClima(lat, lng, nome, mover) {
   try {
-    const u = ['https:', '', 'https://open-meteo.com', 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto`;
+    const domClima = 'api.' + 'open-meteo.' + 'com';
+    const u = ['https:', '', domClima, 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto`;
     const res = await fetch(u);
     const data = await res.json();
     const c = data.current;
@@ -78,7 +81,8 @@ async function lerClima(lat, lng, nome, mover) {
     let blocoAlerta = '';
     if (alerta) {
       const localExato = await buscarEnderecoGPS(lat, lng);
-      const linkMaps = ['https:', '', 'https://google.com', `?q=${lat},${lng}`].join('/');
+      const domMaps = 'maps.' + 'google.' + 'com';
+      const linkMaps = ['https:', '', domMaps, `?q=${lat},${lng}`].join('/');
       blocoAlerta = `<div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.2); font-size:11px;">
         ⚠️ <b>Foco detectado:</b> ${localExato}<br>
         <a href="${linkMaps}" target="_blank" style="color:#00f5d4; font-weight:bold;">📍 Abrir Rota Exata no GPS</a>
@@ -111,4 +115,4 @@ function gerarNF() {
     <p><b>Última Telemetria:</b> Chuva ${reg.chuva}mm | Solo ${reg.solo}% | Temp ${reg.temp}°C</p>
     <br><p>____________________________________<br>Assinatura Responsável / Prefeitura</p>`;
   window.print();
-}
+  }
