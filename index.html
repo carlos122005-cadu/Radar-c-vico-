@@ -170,11 +170,36 @@ async function clima(lat, lng, nome, mover) {
     salvarBanco(nome, lat, lng, chuva, solo, al);
 
     const card = document.getElementById('card');
-    card.className = al ? 'data-panel crit' : 'data-panel';
     card.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div><b style="color:#fff;font-size:13px;">${nome}</b><div style="font-size:10px;color:#94a3b8;">STATUS: ${al ? '<span style="color:#f43f5e;font-weight:bold;">ALERTA</span>' : '<span style="color:#10b981;">NOMINAL</span>'}</div></div>
+        <div><b style="color:#fff;font-size:13px;">${nome}</b><div style="font-size:10px;color:#94a3b8;">STATUS: ${al ? 'ALERTA' : 'NOMINAL'}</div></div>
         <div style="font-family:monospace;font-size:20px;font-weight:bold;color:#38bdf8;">${Math.round(c.temperature_2m)}°C</div>
       </div>
       <div class="metrics">
+        <div class="m-box"><div class="m-lbl">Chuva</div><div class="m-val">${chuva}mm</div></div>
+        <div class="m-box"><div class="m-lbl">Vento</div><div class="m-val">${vento}km/h</div></div>
+        <div class="m-box"><div class="m-lbl">Solo</div><div class="m-val">${solo}%</div></div>
+        <div class="m-box"><div class="m-lbl">Umidade</div><div class="m-val">${umid}%</div></div>
+      </div>`;
+  } catch (e) { document.getElementById('card').innerText = 'Reconectando...'; }
+}
+
+function nf() {
+  const agora = new Date();
+  const prot = 'RCX-' + agora.getFullYear() + (agora.getMonth()+1).toString().padStart(2,'0') + '-' + Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('printArea').innerHTML = `
+    <div style="border:2px solid #0f172a;padding:25px;font-family:Arial,sans-serif;">
+      <h2>RADAR CÍVICO X • RELATÓRIO MENSAL (NOTA FISCAL)</h2>
+      <p><b>Protocolo:</b> ${prot} | <b>Emissão:</b> ${reg.data}</p>
+      <p><b>Município:</b> ${reg.nome} | <b>Auditorias Nuvem:</b> ${totalReg} leituras</p>
+      <p><b>SLA Orbital:</b> 99,9% Disponibilidade (Varredura a cada 3 min)</p>
+      <hr><p><b>Leitura:</b> Chuva ${reg.chuva}mm | Vento ${reg.vento}km/h | Solo ${reg.solo}% | Umidade ${reg.umid}% | Temp ${reg.temp}°C</p>
+      <br><p>____________________________________<br>Responsável Técnico / Fiscal do Contrato</p>
+    </div>`;
+  window.print();
+}
+</script>
+</body>
+</html>
+
   
