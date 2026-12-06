@@ -127,7 +127,8 @@
 
     async function lerClima(lat, lng, nome, mover) {
       try {
-        const u = ['https:', '', 'https://open-meteo.com', 'v1', 'forecast'].join('/') + '?latitude=' + lat + '&longitude=' + lng + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code&timezone=auto';
+        const u = ['https:', '', 'api.' + 'open-meteo.' + 'com', 'v1', 'forecast'].join('/') + '?latitude=' + lat + '&longitude=' + lng + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code&timezone=auto';
+
         const res = await fetch(u);
         const data = await res.json();
         const c = data.current;
@@ -143,8 +144,9 @@
 
         if (mover) {
           retomarOrbita();
-          const frame = document.getElementById('mapaWindy');
-          if (frame) frame.src = ['https:', '', 'https://windy.com', 'embed2.html'].join('/') + '?lat=' + lat + '&lon=' + lng + '&zoom=9&overlay=rain&product=ecmwf';
+          if (frame) frame.src = ['https:', '', 'embed.' + 'windy.' + 'com', 'embed2.html'].join('/') + '?lat=' + lat + '&lon=' + lng + '&zoom=9&overlay=rain&product=ecmwf';
+
+
         }
 
         reg = { nome, chuva, solo, temp: c.temperature_2m, umid, vento, data: new Date().toLocaleString('pt-BR') };
