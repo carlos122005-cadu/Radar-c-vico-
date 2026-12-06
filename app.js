@@ -70,13 +70,16 @@ async function buscarEnderecoGPS(lat, lng) {
 async function lerClima(lat, lng, nome, mover) {
   try {
     const domClima = 'api.' + 'open-meteo.' + 'com';
-    const u = ['https:', '', domClima, 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto`;
+    const u = ['https:', '', domClima, 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,rain,weather_code&timezone=auto`;
     const res = await fetch(u);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     const c = data.current;
-    const chuva = c.precipitation || 0;
-    const solo = c.soil_moisture_0_to_1cm ? Math.round(c.soil_moisture_0_to_1cm * 100) : 0;
-    const alerta = chuva > 5 || solo > 45;
+    const chuva = c.precipitation || c.rain || 0;
+    const umid = c.relative_humidity_2m || 0;
+    // Índice estimado de saturação/risco cruzando chuva e umidade relativa
+    const solo = Math.min(99, Math.round((umid * 0.45) + (chuva * 4)));
+    const alerta = chuva > 5 || solo > 65 || c.weather_code >= 80;
 
     let blocoAlerta = '';
     if (alerta) {
@@ -94,17 +97,17 @@ async function lerClima(lat, lng, nome, mover) {
     world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
     if (mover) retomarOrbita();
 
-    reg = { nome, chuva, solo, temp: c.temperature_2m, umid: c.relative_humidity_2m, data: new Date().toLocaleString('pt-BR') };
+    reg = { nome, chuva, solo, temp: c.temperature_2m, umid, data: new Date().toLocaleString('pt-BR') };
     const card = document.getElementById('cardDados');
     card.className = alerta ? 'card critico' : 'card';
     card.innerHTML = `<b>📍 ${nome}</b><div class="grid">
       <div class="box">🌧️ Chuva: <b>${chuva} mm</b></div>
-      <div class="box">⛰️ Solo: <b>${solo}%</b></div>
-      <div class="box">💧 Ar: <b>${c.relative_humidity_2m}%</b></div>
+      <div class="box">⛰️ Risco Solo: <b>${solo}%</b></div>
+      <div class="box">💧 Ar: <b>${umid}%</b></div>
       <div class="box">🌡️ Temp: <b>${c.temperature_2m}°C</b></div>
     </div>${blocoAlerta}`;
   } catch (err) {
-    document.getElementById('cardDados').innerText = 'Reconectando satélite...';
+    document.getElementById('cardDados').innerText = 'Falha satélite: ' + err.message;
   }
 }
 
@@ -112,7 +115,7 @@ function gerarNF() {
   document.getElementById('printArea').innerHTML = `<h2>RADAR CÍVICO • RELATÓRIO MENSAL (NOTA FISCAL)</h2>
     <p><b>Município:</b> ${reg.nome} | <b>Emissão:</b> ${reg.data}</p>
     <p><b>Disponibilidade SLA:</b> 99,9% Online (Varredura a cada 3 minutos)</p>
-    <p><b>Última Telemetria:</b> Chuva ${reg.chuva}mm | Solo ${reg.solo}% | Temp ${reg.temp}°C</p>
+    <p><b>Última Telemetria:</b> Chuva ${reg.chuva}mm | Risco Solo ${reg.solo}% | Temp ${reg.temp}°C</p>
     <br><p>____________________________________<br>Assinatura Responsável / Prefeitura</p>`;
   window.print();
-  }
+}
