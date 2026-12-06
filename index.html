@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Radar Cívico Global - Sala de Situação</title>
+  <title>Radar Cívico - Sala de Situação</title>
   <style>
     * { box-sizing: border-box; }
     body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #000814; color: #00f5d4; font-family: sans-serif; overflow: hidden; }
     #globo { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
-    #painel { position: absolute; top: 15px; left: 15px; z-index: 10; background: rgba(0, 15, 30, 0.88); padding: 15px; border: 1px solid #00f5d4; border-radius: 10px; width: 300px; max-width: 90vw; backdrop-filter: blur(6px); }
-    h2 { margin: 0 0 10px 0; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; }
-    .busca { display: flex; gap: 6px; margin-bottom: 12px; }
+    #painel { position: absolute; top: 15px; left: 15px; z-index: 10; background: rgba(0, 15, 30, 0.88); padding: 15px; border: 1px solid #00f5d4; border-radius: 10px; width: 310px; max-width: 92vw; backdrop-filter: blur(6px); }
+    h2 { margin: 0 0 8px 0; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; }
+    .busca { display: flex; gap: 6px; margin-bottom: 10px; }
     input { flex: 1; padding: 8px; border-radius: 5px; border: 1px solid #00f5d4; background: #001226; color: #fff; font-size: 13px; }
     button { padding: 8px 12px; border-radius: 5px; border: none; background: #00f5d4; color: #000814; font-weight: bold; cursor: pointer; }
     .card { background: rgba(0, 245, 212, 0.1); padding: 10px; margin-bottom: 8px; border-radius: 6px; font-size: 13px; line-height: 1.4; }
-    .critico { border-left: 4px solid #ff0055; color: #ffccd5; background: rgba(255, 0, 85, 0.15); }
-    .badge { display: inline-block; font-size: 10px; background: #00f5d4; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-bottom: 8px; }
+    .critico { border-left: 4px solid #ff0055; color: #ffccd5; background: rgba(255, 0, 85, 0.18); }
+    .badge { display: inline-block; font-size: 10px; background: #00f5d4; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: bold; margin-bottom: 6px; }
+    .tour { font-size: 11px; color: #8ecae6; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; }
   </style>
   <script>
     const s = document.createElement('script');
@@ -26,20 +27,22 @@
 </head>
 <body>
   <div id="painel">
-    <span class="badge">SAAS GLOBAL • TESTE 90 DIAS</span>
-    <h2>🛰️ Radar Cívico Global</h2>
+    <span class="badge" id="modoTag">🔄 PILOTO AUTOMÁTICO ATIVO</span>
+    <h2 id="tituloPrefeitura">🛰️ Radar Cívico</h2>
     <div class="busca">
-      <input type="text" id="cidadeInput" placeholder="Buscar cidade (ex: Cordeiro, Tokyo)">
+      <input type="text" id="cidadeInput" placeholder="Mudar cidade (ex: Cantagalo)">
       <button onclick="buscarCidade()">Ir</button>
     </div>
-    <div id="statusCard" class="card">
-      <b>Cordeiro, BR</b><br>Carregando satélites...
+    <div id="statusCard" class="card">Conectando satélites...</div>
+    <div class="tour">
+      <span id="pontoAtual">Aguardando pontos...</span>
+      <button style="padding:4px 8px; font-size:11px;" onclick="ativarPiloto()">Girar</button>
     </div>
   </div>
   <div id="globo"></div>
 
   <script>
-    let world;
+    let world, pontosCidade = [], indicePonto = 0, pilotoAtivo = true, timerTour;
     const cdn = 'https:' + '//unpkg.com' + '/three-globe/example/img/';
 
     function iniciarGlobo() {
@@ -49,53 +52,101 @@
         .globeImageUrl(cdn + 'earth-night.jpg')
         .backgroundImageUrl(cdn + 'night-sky.png')
         .ringColor(d => d.cor)
-        .ringMaxRadius(6)
+        .ringMaxRadius(d => d.raio)
         .ringPropagationSpeed(2)
-        .ringRepeatPeriod(800);
+        .ringRepeatPeriod(800)
+        .labelsData([])
+        .labelText(d => d.nome)
+        .labelSize(1.2)
+        .labelColor(() => '#ffffff');
 
-      monitorarCoordenadas(-22.0286, -42.3611, 'Cordeiro, Brasil');
+      world.controls().autoRotate = true;
+      world.controls().autoRotateSpeed = 0.6;
+
+      // Para o giro automático se alguém tocar ou arrastar o globo
+      document.getElementById('globo').addEventListener('pointerdown', () => {
+        pilotoAtivo = false;
+        world.controls().autoRotate = false;
+        document.getElementById('modoTag').innerText = '🖐️ CONTROLE MANUAL';
+      });
+
+      // Verifica se o link tem ?cidade=Nome (ideal para vender por prefeitura)
+      const params = new URLSearchParams(window.location.search);
+      const cidadeUrl = params.get('cidade') || 'Cordeiro';
+      buscarCidade(cidadeUrl);
     }
 
-    async function buscarCidade() {
-      const nome = document.getElementById('cidadeInput').value;
+    function ativarPiloto() {
+      pilotoAtivo = true;
+      world.controls().autoRotate = true;
+      document.getElementById('modoTag').innerText = '🔄 PILOTO AUTOMÁTICO ATIVO';
+    }
+
+    async function buscarCidade(nomeParam) {
+      const nome = nomeParam || document.getElementById('cidadeInput').value;
       if (!nome) return;
-      document.getElementById('statusCard').innerHTML = `Buscando <b>${nome}</b> nos satélites...`;
-      
-      const apiGeo = 'https:' + 'https://open-meteo.com' + '/v1/search?name=' + encodeURIComponent(nome) + '&count=1&language=pt';
-      const res = await fetch(apiGeo);
+      document.getElementById('statusCard').innerHTML = `Sincronizando <b>${nome}</b>...`;
+
+      const urlGeo = 'https:' + open-meteo.com' + '/v1/search?name=' + encodeURIComponent(nome) + '&count=1&language=pt';
+      const res = await fetch(urlGeo);
       const data = await res.json();
-      
+
       if (data.results && data.results.length > 0) {
-        const lugar = data.results[0];
-        monitorarCoordenadas(lugar.latitude, lugar.longitude, `${lugar.name}, ${lugar.country_code}`);
+        const l = data.results[0];
+        document.getElementById('tituloPrefeitura').innerText = `🏛️ DEFESA CIVIL • ${l.name.toUpperCase()}`;
+        monitorarCidade(l.latitude, l.longitude, `${l.name}, ${l.country_code}`);
       } else {
-        document.getElementById('statusCard').innerHTML = 'Cidade não encontrada. Tente outro nome.';
+        document.getElementById('statusCard').innerHTML = 'Cidade não encontrada.';
       }
     }
 
-    async function monitorarCoordenadas(lat, lng, titulo) {
-      const apiClima = 'https:' + 'https://open-meteo.com' + '/v1/forecast?latitude=' + lat + '&longitude=' + lng + '&current=precipitation,soil_moisture_0_to_1cm,temperature_2m';
-      const res = await fetch(apiClima);
+    async function monitorarCidade(lat, lng, titulo) {
+      const urlClima = 'https:' + open-meteo.com' + '/v1/forecast?latitude=' + lat + '&longitude=' + lng + '&current=precipitation,soil_moisture_0_to_1cm,temperature_2m';
+      const res = await fetch(urlClima);
       const clima = await res.json();
+
       const chuva = clima.current.precipitation;
       const umidade = (clima.current.soil_moisture_0_to_1cm * 100).toFixed(0);
       const temp = clima.current.temperature_2m;
-
       const alerta = chuva > 5 || umidade > 40;
-      const cor = alerta ? '#ff0055' : '#00f5d4';
+      const corPrincipal = alerta ? '#ff0055' : '#00f5d4';
 
-      world.ringsData([{ lat, lng, cor }]);
-      world.pointOfView({ lat, lng, altitude: 0.45 }, 1800);
+      // Cria 3 setores de monitoramento ao redor da cidade (Centro/Rios, Encostas Norte, Zona Rural/Mata)
+      pontosCidade = [
+        { lat: lat, lng: lng, nome: 'Setor Central / Rios', cor: corPrincipal, raio: 5 },
+        { lat: lat + 0.015, lng: lng + 0.015, nome: 'Encostas / Risco Deslizamento', cor: umidade > 40 ? '#ff0055' : '#ffbe0b', raio: 4 },
+        { lat: lat - 0.015, lng: lng - 0.012, nome: 'Área Verde / Foco Calor', cor: temp > 32 ? '#ff0055' : '#00f5d4', raio: 4 }
+      ];
+
+      world.ringsData(pontosCidade);
+      world.labelsData(pontosCidade);
 
       const card = document.getElementById('statusCard');
       card.className = alerta ? 'card critico' : 'card';
       card.innerHTML = `
         <b>📍 ${titulo}</b><br>
-        🌧️ Chuva agora: <b>${chuva} mm</b><br>
-        ⛰️ Umidade do solo: <b>${umidade}%</b><br>
-        🌡️ Temperatura: <b>${temp}°C</b><br>
-        Status: <b>${alerta ? '⚠️ ALERTA DE RISCO' : '✅ MONITORAMENTO NORMAL'}</b>
+        🌧️ Chuva: <b>${chuva} mm</b> | ⛰️ Solo: <b>${umidade}%</b> | 🌡️ <b>${temp}°C</b><br>
+        Status: <b>${alerta ? '⚠️ ALERTA DE MONITORAMENTO' : '✅ OPERAÇÃO NORMAL'}</b>
       `;
+
+      iniciarTourPontos();
+    }
+
+    function iniciarTourPontos() {
+      clearInterval(timerTour);
+      indicePonto = 0;
+      focarPontoAtual();
+      timerTour = setInterval(() => {
+        if (!pilotoAtivo || pontosCidade.length === 0) return;
+        indicePonto = (indicePonto + 1) % pontosCidade.length;
+        focarPontoAtual();
+      }, 6000); // Muda o zoom entre os pontos da cidade a cada 6 segundos
+    }
+
+    function focarPontoAtual() {
+      const p = pontosCidade[indicePonto];
+      document.getElementById('pontoAtual').innerText = `🎯 Zoom: ${p.nome}`;
+      world.pointOfView({ lat: p.lat, lng: p.lng, altitude: 0.18 }, 2000);
     }
   </script>
 </body>
