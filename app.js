@@ -69,7 +69,7 @@ async function pesquisar() {
     } else {
       document.getElementById('cardDados').innerText = 'Cidade não encontrada.';
     }
-  } catch (err) {
+  } catch (erro) {
     document.getElementById('cardDados').innerText = 'Erro na busca.';
   }
 }
@@ -83,7 +83,7 @@ async function buscarEnderecoGPS(lat, lng) {
     if (data && data.address) {
       return data.address.road || data.address.suburb || data.address.neighbourhood || data.address.village || 'Área Monitorada';
     }
-  } catch (e) {}
+  } catch (erro) {}
   return 'Setor Crítico';
 }
 
@@ -201,8 +201,8 @@ async function lerClima(lat, lng, nome, mover) {
       </div>
       <div style="margin-top:6px; font-size:11px; color:#8ecae6;">📡 Próximas 3h: <b>${chuva3h} mm</b> previstos</div>
       ${blocoBanner}`;
-  } catch (err) {
-    document.getElementById('cardDados').innerText = 'Falha satélite: ' + err.message;
+  } catch (erro) {
+    document.getElementById('cardDados').innerText = 'Falha satélite: ' + erro.message;
   }
 }
 
@@ -215,4 +215,4 @@ function gerarNF() {
     <div style="font-family: Arial, sans-serif; color: #1a1a1a; border: 2px solid #0f172a; padding: 25px; max-width: 800px; margin: auto;">
       <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 15px;">
         <div>
-      
+    
