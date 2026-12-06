@@ -32,7 +32,7 @@
   </style>
   <script>
     const g = document.createElement('script');
-    g.src = ['https:', '', 'unpkg.com', 'globe.gl'].join('/');
+    g.src = ['https:', '', 'unpkg.' + 'com', 'globe.gl'].join('/');
     document.head.appendChild(g);
   </script>
 </head>
@@ -58,7 +58,7 @@
           <button class="btn-sec" onclick="gerarNF()">📄 Relatório / NF</button>
           <button class="btn-sec" onclick="retomarOrbita()">🔄 Centralizar Globo</button>
         </div>
-        <div class="rodape"><span id="timerTxt">Varredura: 03:00</span><span>v3.1 Video Wall</span></div>
+        <div class="rodape"><span id="timerTxt">Varredura: 03:00</span><span>v3.2 Video Wall</span></div>
       </div>
     </div>
   </div>
@@ -66,7 +66,7 @@
 
   <script>
     let world, segs = 180, timerInat, atual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 }, reg = {};
-    const cdn = ['https:', '', 'unpkg.com', 'three-globe', 'example', 'img', ''].join('/');
+    const cdn = ['https:', '', 'unpkg.' + 'com', 'three-globe', 'example', 'img', ''].join('/');
 
     setInterval(() => {
       const d = new Date();
@@ -111,7 +111,7 @@
       if (!q) return;
       document.getElementById('cardDados').innerText = 'Localizando ' + q + '...';
       try {
-        const u = ['https:', '', 'nominatim.openstreetmap.org', 'search'].join('/') + '?format=json&limit=1&q=' + encodeURIComponent(q);
+        const u = ['https:', '', 'nominatim.' + 'openstreetmap.' + 'org', 'search'].join('/') + '?format=json&limit=1&q=' + encodeURIComponent(q);
         const res = await fetch(u);
         const data = await res.json();
         if (data && data[0]) {
@@ -122,13 +122,12 @@
         } else {
           document.getElementById('cardDados').innerText = 'Cidade não encontrada.';
         }
-      } catch (e) { document.getElementById('cardDados').innerText = 'Erro na busca.'; }
+      } catch (erro) { document.getElementById('cardDados').innerText = 'Erro na busca.'; }
     }
 
     async function lerClima(lat, lng, nome, mover) {
       try {
         const u = ['https:', '', 'api.' + 'open-meteo.' + 'com', 'v1', 'forecast'].join('/') + '?latitude=' + lat + '&longitude=' + lng + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code&timezone=auto';
-
         const res = await fetch(u);
         const data = await res.json();
         const c = data.current;
@@ -144,9 +143,8 @@
 
         if (mover) {
           retomarOrbita();
+          const frame = document.getElementById('mapaWindy');
           if (frame) frame.src = ['https:', '', 'embed.' + 'windy.' + 'com', 'embed2.html'].join('/') + '?lat=' + lat + '&lon=' + lng + '&zoom=9&overlay=rain&product=ecmwf';
-
-
         }
 
         reg = { nome, chuva, solo, temp: c.temperature_2m, umid, vento, data: new Date().toLocaleString('pt-BR') };
@@ -157,10 +155,11 @@
           '<div class="box">💨 Vento: <b>' + vento + ' km/h</b></div>' +
           '<div class="box">⛰️ Solo: <b>' + solo + '%</b></div>' +
           '<div class="box">💧 Ar: <b>' + umid + '%</b></div></div>';
-      } catch (e) { document.getElementById('cardDados').innerText = 'Falha satélite.'; }
+      } catch (erro) { document.getElementById('cardDados').innerText = 'Falha satélite.'; }
     }
 
     function gerarNF() {
-      document.getElementById('printArea').innerHTML = '<h2>RADAR CÍVICO • RELATÓRIO MENSAL (NOTA FISCAL)</h2>' +
-        '<p><b>Município:</b> ' + reg.nome + ' | <b>Emissão:</b> ' + reg.data + '</p>' +
-        '<p><b>SLA:</b> 99,9% Online (Varredura contínua a cada 3 min)</p>' +
+      const agora = new Date();
+      const prot = 'RC-' + agora.getFullYear() + (agora.getMonth()+1).toString().padStart(2,'0') + '-' + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('printArea').innerHTML =
+        
