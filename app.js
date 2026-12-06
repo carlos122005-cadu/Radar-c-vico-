@@ -1,4 +1,4 @@
-let world, segs = 180, atual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 }, reg = {};
+let world, segs = 180, timerInatividade, atual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 }, reg = {};
 const cdn = ['https:', '', 'unpkg.com', 'three-globe', 'example', 'img', ''].join('/');
 
 setInterval(() => {
@@ -15,19 +15,35 @@ function iniciarTudo() {
   world = Globe()(document.getElementById('globo'))
     .width(window.innerWidth).height(window.innerHeight)
     .globeImageUrl(cdn + 'earth-blue-marble.jpg')
+    .bumpImageUrl(cdn + 'earth-topology.png')
     .backgroundImageUrl(cdn + 'night-sky.png')
+    .atmosphereColor('#00bbf9')
+    .atmosphereAltitude(0.18)
     .ringColor(d => d.cor).ringMaxRadius(5).ringPropagationSpeed(2)
     .arcsData([]).arcColor(() => ['#00f5d4', '#ff0055']).arcDashLength(0.4).arcDashAnimateTime(1500)
     .labelsData([]).labelText(d => d.nome).labelSize(0.15).labelDotRadius(0.05).labelColor(() => '#fff');
 
   world.controls().autoRotate = true;
   world.controls().autoRotateSpeed = 0.5;
-  document.getElementById('globo').addEventListener('pointerdown', () => world.controls().autoRotate = false);
+
+  const globoEl = document.getElementById('globo');
+  globoEl.addEventListener('pointerdown', () => {
+    world.controls().autoRotate = false;
+    clearTimeout(timerInatividade);
+  });
+  globoEl.addEventListener('pointerup', () => {
+    clearTimeout(timerInatividade);
+    timerInatividade = setTimeout(() => {
+      world.controls().autoRotate = true;
+    }, 10000);
+  });
+
   lerClima(atual.lat, atual.lng, atual.nome, true);
 }
 window.onload = iniciarTudo;
 
 function retomarOrbita() {
+  clearTimeout(timerInatividade);
   world.controls().autoRotate = true;
   world.pointOfView({ lat: atual.lat, lng: atual.lng, altitude: 0.25 }, 1500);
 }
@@ -67,71 +83,131 @@ async function buscarEnderecoGPS(lat, lng) {
   return 'Setor Crítico';
 }
 
+function traduzirClima(code) {
+  if (code >= 95) return { icone: '⛈️', texto: 'Tempestade com Raios' };
+  if (code >= 80) return { icone: '🌧️', texto: 'Pancadas de Chuva' };
+  if (code >= 61) return { icone: '🌧️', texto: 'Chuva Contínua' };
+  if (code >= 51) return { icone: '🌦️', texto: 'Chuvisco / Garoa' };
+  if (code >= 45) return { icone: '🌫️', texto: 'Neblina / Nevoeiro' };
+  if (code >= 1) return { icone: '⛅', texto: 'Parcialmente Nublado' };
+  return { icone: '☀️', texto: 'Céu Limpo' };
+}
+
 async function lerClima(lat, lng, nome, mover) {
   try {
     const domClima = 'api.' + 'open-meteo.' + 'com';
-    const u = ['https:', '', domClima, 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,rain,weather_code&timezone=auto`;
+    const u = ['https:', '', domClima, 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code&hourly=precipitation&forecast_hours=3&timezone=auto`;
     const res = await fetch(u);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     const c = data.current;
+
     const chuva = c.precipitation || c.rain || 0;
     const umid = c.relative_humidity_2m || 0;
+    const vento = Math.round(c.wind_speed_10m || 0);
+    const sensacao = Math.round(c.apparent_temperature || c.temperature_2m);
     const solo = Math.min(99, Math.round((umid * 0.45) + (chuva * 4)));
+    const infoClima = traduzirClima(c.weather_code);
 
-    // Calibrado: só dispara alerta crítico com volume real de perigo
-    let tipoIncidente = '';
-    if (chuva > 15 || c.weather_code >= 95) tipoIncidente = '⛈️ TEMPESTADE SEVERA / ALAGAMENTO';
-    else if (chuva > 8) tipoIncidente = '🌊 CHUVA FORTE / RISCO DE ENCHENTE';
-    else if (solo > 75) tipoIncidente = '⛰️ SOLO SATURADO / RISCO DE DESLIZAMENTO';
-    else if (c.temperature_2m > 34 && umid < 30) tipoIncidente = '🔥 ALERTA DE SECA / RISCO DE INCÊNDIO';
+    let chuva3h = 0;
+    if (data.hourly && data.hourly.precipitation) {
+      chuva3h = data.hourly.precipitation.slice(0, 3).reduce((a, b) => a + b, 0).toFixed(1);
+    }
 
-    const alerta = tipoIncidente !== '';
-    let blocoAlerta = '';
+    // Classificação estilo alerta oficial do celular (Amarelo = Atenção, Vermelho = Perigo)
+    let nivel = 'NORMAL';
+    let tituloAlerta = '';
+    let descAlerta = '';
+
+    if (chuva > 15 || c.weather_code >= 95 || vento > 50) {
+      nivel = 'PERIGO';
+      tituloAlerta = 'ALERTA SEVERO DE TEMPESTADE';
+      descAlerta = 'Risco alto de alagamento, enxurrada e queda de galhos.';
+    } else if (chuva > 8 || solo > 75) {
+      nivel = 'PERIGO';
+      tituloAlerta = 'RISCO DE ENCHENTE / DESLIZAMENTO';
+      descAlerta = 'Volume elevado de água e solo saturado nas encostas.';
+    } else if (chuva > 1 || c.weather_code >= 80) {
+      nivel = 'ATENCAO';
+      tituloAlerta = 'ALERTA MODERADO DE CHUVA';
+      descAlerta = 'Chuva ativa na região. Monitorar pontos de escoamento.';
+    } else if (c.temperature_2m > 34 && umid < 30) {
+      nivel = 'PERIGO';
+      tituloAlerta = 'ALERTA DE SECA E QUEIMADAS';
+      descAlerta = 'Baixa umidade e calor extremo. Risco alto de foco de calor.';
+    }
+
+    const alertaAtivo = nivel !== 'NORMAL';
+    let blocoBanner = '';
     let localExato = 'Operação Normal';
 
-    if (alerta) {
+    if (alertaAtivo) {
       localExato = await buscarEnderecoGPS(lat, lng);
       const domMaps = 'maps.' + 'google.' + 'com';
       const linkMaps = ['https:', '', domMaps, `?q=${lat},${lng}`].join('/');
-      blocoAlerta = `<div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.2); font-size:11px; line-height:1.4;">
-        <div style="color:#ffd166; font-weight:bold; margin-bottom:2px;">${tipoIncidente}</div>
-        📍 <b>Local GPS:</b> ${localExato}<br>
-        <a href="${linkMaps}" target="_blank" style="color:#00f5d4; font-weight:bold; display:inline-block; margin-top:3px;">🗺️ Abrir Rota Exata no GPS</a>
-      </div>`;
+      const corBanner = nivel === 'PERIGO' ? '#ff0055' : '#ffb703';
+      const corTexto = nivel === 'PERIGO' ? '#fff' : '#000';
+
+      blocoBanner = `
+        <div style="margin-top:8px; background:${corBanner}; color:${corTexto}; padding:8px; border-radius:6px; font-size:11px; line-height:1.35;">
+          <div style="font-weight:bold; font-size:12px;">⚠️ ${tituloAlerta}</div>
+          <div style="margin:2px 0;">${descAlerta}</div>
+          <div style="margin-top:4px; padding-top:4px; border-top:1px solid rgba(0,0,0,0.2);">
+            📍 <b>Ponto GPS:</b> ${localExato} • <a href="${linkMaps}" target="_blank" style="color:${corTexto}; font-weight:bold; text-decoration:underline;">Abrir Mapa</a>
+          </div>
+        </div>`;
     }
 
-    world.ringsData([{ lat, lng, cor: alerta ? '#ff0055' : '#00f5d4' }]);
+    const corGlobo = nivel === 'PERIGO' ? '#ff0055' : (nivel === 'ATENCAO' ? '#ffb703' : '#00f5d4');
+    world.ringsData([{ lat, lng, cor: corGlobo }]);
     world.labelsData([{ lat, lng, nome: nome.split(',')[0] }]);
     world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
     if (mover) retomarOrbita();
 
     reg = {
-      nome, chuva, solo, temp: c.temperature_2m, umid,
-      incidente: tipoIncidente || 'Normalidade Operacional',
+      nome, chuva, chuva3h, solo, temp: c.temperature_2m, umid, vento,
+      incidente: tituloAlerta || 'Normalidade Operacional',
       local: localExato,
       data: new Date().toLocaleString('pt-BR')
     };
 
     const card = document.getElementById('cardDados');
-    card.className = alerta ? 'card critico' : 'card';
-    card.innerHTML = `<b>📍 ${nome}</b><div class="grid">
-      <div class="box">🌧️ Chuva: <b>${chuva} mm</b></div>
-      <div class="box">⛰️ Risco Solo: <b>${solo}%</b></div>
-      <div class="box">💧 Ar: <b>${umid}%</b></div>
-      <div class="box">🌡️ Temp: <b>${c.temperature_2m}°C</b></div>
-    </div>${blocoAlerta}`;
+    card.className = nivel === 'PERIGO' ? 'card critico' : 'card';
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div>
+          <div style="font-size:13px; font-weight:bold; color:#fff;">📍 ${nome}</div>
+          <div style="font-size:11px; color:#8ecae6;">${infoClima.texto} • Sensação ${sensacao}°C</div>
+        </div>
+        <div style="text-align:right;">
+          <span style="font-size:24px;">${infoClima.icone}</span>
+          <span style="font-size:20px; font-weight:bold; color:#fff;">${Math.round(c.temperature_2m)}°</span>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="box">🌧️ Chuva: <b>${chuva} mm</b></div>
+        <div class="box">💨 Vento: <b>${vento} km/h</b></div>
+        <div class="box">⛰️ Solo: <b>${solo}%</b></div>
+        <div class="box">💧 Umidade: <b>${umid}%</b></div>
+      </div>
+      <div style="margin-top:6px; font-size:11px; color:#8ecae6;">📡 Próximas 3h: <b>${chuva3h} mm</b> previstos</div>
+      ${blocoBanner}`;
   } catch (err) {
     document.getElementById('cardDados').innerText = 'Falha satélite: ' + err.message;
   }
 }
 
 function gerarNF() {
-  document.getElementById('printArea').innerHTML = `<h2>RADAR CÍVICO • RELATÓRIO MENSAL (NOTA FISCAL)</h2>
-    <p><b>Município:</b> ${reg.nome} | <b>Emissão:</b> ${reg.data}</p>
-    <p><b>Disponibilidade SLA:</b> 99,9% Online (Varredura a cada 3 minutos)</p>
-    <p><b>Status / Incidente:</b> ${reg.incidente} (${reg.local})</p>
-    <p><b>Última Telemetria:</b> Chuva ${reg.chuva}mm | Risco Solo ${reg.solo}% | Umidade ${reg.umid}% | Temp ${reg.temp}°C</p>
-    <br><p>____________________________________<br>Assinatura Responsável / Prefeitura</p>`;
-  window.print();
-}
+  const agora = new Date();
+  const protocolo = `RC-${agora.getFullYear()}${(agora.getMonth()+1).toString().padStart(2,'0')}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const mesRef = agora.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
+
+  document.getElementById('printArea').innerHTML = `
+    <div style="font-family: Arial, sans-serif; color: #1a1a1a; border: 2px solid #0f172a; padding: 25px; max-width: 800px; margin: auto;">
+      <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 15px;">
+        <div>
+          <h2 style="margin: 0; font-size: 18px; color: #0f172a;">RADAR CÍVICO • INTELIGÊNCIA GEOESPACIAL</h2>
+          <div style="font-size: 10px; color: #475569;">SISTEMA INTEGRADO DE MONITORAMENTO HIDROMETEOROLÓGICO E PREVENÇÃO</div>
+        </div>
+        <div style="text-align: right; font-size: 11px;">
+        
