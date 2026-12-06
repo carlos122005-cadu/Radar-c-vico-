@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radar Cívico - Sala de Situação</title>
+  <style>
+    body { margin: 0; background: #000814; color: #00f5d4; font-family: sans-serif; overflow: hidden; }
+    #painel { position: absolute; top: 15px; left: 15px; z-index: 10; background: rgba(0, 15, 30, 0.85); padding: 15px; border: 1px solid #00f5d4; border-radius: 8px; max-width: 280px; }
+    h2 { margin: 0 0 10px 0; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; }
+    .card { background: rgba(0, 245, 212, 0.1); padding: 10px; margin-bottom: 8px; border-radius: 5px; font-size: 13px; }
+    .critico { border-left: 4px solid #ff0055; color: #ffccd5; }
+  </style>
+  <script src="https://unpkg.com"></script>
+</head>
+<body>
+  <div id="painel">
+    <h2>🛰️ Radar Cívico RJ</h2>
+    <div class="card"><b>Cordeiro - RJ</b><br>Status: Conectado ao satélite</div>
+    <div class="card critico"><b>Cantagalo - RJ</b><br>Alerta: Monitorando encostas e rios</div>
+  </div>
+  <div id="globo"></div>
+
+  <script>
+    const pontos = [
+      { lat: -22.0286, lng: -42.3611, nome: 'Cordeiro', cor: '#00f5d4', raio: 0.4 },
+      { lat: -21.9806, lng: -42.3681, nome: 'Cantagalo', cor: '#ff0055', raio: 0.7 }
+    ];
+
+    const world = Globe()
+      (document.getElementById('globo'))
+      .globeImageUrl('https://unpkg.com')
+      .ringsData(pontos)
+      .ringColor(d => d.cor)
+      .ringMaxRadius(d => d.raio * 5)
+      .ringPropagationSpeed(2)
+      .ringRepeatPeriod(800);
+
+    world.pointOfView({ lat: -22.00, lng: -42.36, altitude: 0.35 }, 2000);
+  </script>
+</body>
+</html>
