@@ -212,4 +212,12 @@ async function clima(lat, lng, nome, mover) {
 
 function nf() {
   const agora = new Date();
+  const prot = 'RCX-' + agora.getFullYear() + (agora.getMonth()+1).toString().padStart(2,'0') + '-' + Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('printArea').innerHTML = '<div style="border:2px solid #0f172a;padding:25px;font-family:Arial,sans-serif;"><h2>RADAR CÍVICO X • RELATÓRIO DE TELEMETRIA MENSAL (NOTA FISCAL)</h2><p><b>Protocolo:</b> ' + prot + ' | <b>Emissão:</b> ' + reg.data + '</p><p><b>Município:</b> ' + reg.nome + '</p><p><b>SLA Orbital:</b> 99,9% Disponibilidade (Varredura a cada 3 min)</p><hr><p><b>Última Leitura:</b> Chuva ' + reg.chuva + ' mm | Vento ' + reg.vento + ' km/h | Solo ' + reg.solo + '% | Umidade ' + reg.umid + '% | Temp ' + reg.temp + '°C</p><br><p>____________________________________<br>Responsável Técnico / Fiscal do Contrato</p></div>';
+  window.print();
+}
+</script>
+</body>
+</html>
+
   
