@@ -87,7 +87,7 @@
       if (!nome) return;
       document.getElementById('statusCard').innerHTML = `Sincronizando <b>${nome}</b>...`;
 
-      const urlGeo = 'https:' + open-meteo.com' + '/v1/search?name=' + encodeURIComponent(nome) + '&count=1&language=pt';
+      const urlGeo = 'https:' + 'https://open-meteo.com' + '/v1/search?name=' + encodeURIComponent(nome) + '&count=1&language=pt';
       const res = await fetch(urlGeo);
       const data = await res.json();
 
@@ -101,7 +101,7 @@
     }
 
     async function monitorarCidade(lat, lng, titulo) {
-      const urlClima = 'https:' + open-meteo.com' + '/v1/forecast?latitude=' + lat + '&longitude=' + lng + '&current=precipitation,soil_moisture_0_to_1cm,temperature_2m';
+      const urlClima = 'https:' + 'https://open-meteo.com' + '/v1/forecast?latitude=' + lat + '&longitude=' + lng + '&current=precipitation,soil_moisture_0_to_1cm,temperature_2m';
       const res = await fetch(urlClima);
       const clima = await res.json();
 
