@@ -1,5 +1,5 @@
 let world, segs = 180, atual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 }, reg = {};
-const cdn = 'https://' + 'https://unpkg.com';
+const cdn = ['https:', '', 'unpkg.com', 'three-globe', 'example', 'img', ''].join('/');
 
 setInterval(() => {
   const d = new Date();
@@ -37,7 +37,7 @@ async function pesquisar() {
   if (!q) return;
   document.getElementById('cardDados').innerText = 'Localizando ' + q + '...';
   try {
-    const u = 'https://' + 'nominatim' + '.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q);
+    const u = ['https:', '', 'nominatim.openstreetmap.org', 'search'].join('/') + '?format=json&limit=1&q=' + encodeURIComponent(q);
     const res = await fetch(u);
     const data = await res.json();
     if (data && data[0]) {
@@ -53,10 +53,9 @@ async function pesquisar() {
   }
 }
 
-// Descobre o nome exato da rua ou bairro pelo GPS quando há perigo
 async function buscarEnderecoGPS(lat, lng) {
   try {
-    const u = 'https://' + 'nominatim' + `.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`;
+    const u = ['https:', '', 'nominatim.openstreetmap.org', 'reverse'].join('/') + `?format=json&lat=${lat}&lon=${lng}`;
     const res = await fetch(u);
     const data = await res.json();
     if (data && data.address) {
@@ -68,8 +67,8 @@ async function buscarEnderecoGPS(lat, lng) {
 
 async function lerClima(lat, lng, nome, mover) {
   try {
-    const u = 'https://' + 'api' + 'about:sanitized' + lat + '&longitude=' + lng + '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto';
-    const res = await fetch(url = u);
+    const u = ['https:', '', 'https://open-meteo.com', 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto`;
+    const res = await fetch(u);
     const data = await res.json();
     const c = data.current;
     const chuva = c.precipitation || 0;
@@ -79,14 +78,13 @@ async function lerClima(lat, lng, nome, mover) {
     let blocoAlerta = '';
     if (alerta) {
       const localExato = await buscarEnderecoGPS(lat, lng);
-      const linkMaps = 'https://' + `https://google.com{lat},${lng}`;
+      const linkMaps = ['https:', '', 'https://google.com', `?q=${lat},${lng}`].join('/');
       blocoAlerta = `<div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.2); font-size:11px;">
         ⚠️ <b>Foco detectado:</b> ${localExato}<br>
         <a href="${linkMaps}" target="_blank" style="color:#00f5d4; font-weight:bold;">📍 Abrir Rota Exata no GPS</a>
       </div>`;
     }
 
-    // Globo 100% limpo: apenas o anel e o nome da cidade principal
     world.ringsData([{ lat, lng, cor: alerta ? '#ff0055' : '#00f5d4' }]);
     world.labelsData([{ lat, lng, nome: nome.split(',')[0] }]);
     world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
