@@ -2,48 +2,118 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Radar Cívico • Comando 3D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radar Cívico • Sala de Situação (Video Wall)</title>
   <style>
     * { box-sizing: border-box; }
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #00050d; color: #e0fbfc; font-family: sans-serif; overflow: hidden; }
-    #globo { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
-    #painel { position: absolute; top: 12px; left: 12px; z-index: 10; background: rgba(4, 14, 28, 0.9); padding: 14px; border: 1px solid #00f5d4; border-radius: 12px; width: 320px; max-width: 92vw; backdrop-filter: blur(8px); }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; background: #020617; color: #e0fbfc; font-family: sans-serif; overflow: hidden; }
+    
+    /* Grade estilo Video Wall de Defesa Civil */
+    .videowall {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 6px;
+      width: 100vw;
+      height: 100vh;
+      padding: 6px;
+    }
+
+    /* Quadrante 1: Globo 3D ocupa toda a lateral esquerda */
+    .quad-globo {
+      grid-row: 1 / 3;
+      position: relative;
+      background: #00050d;
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    #globo { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+    /* Quadrante 2: Radar Meteorológico ao Vivo (Topo Direito) */
+    .quad-radar {
+      position: relative;
+      background: #0f172a;
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .quad-radar iframe { width: 100%; height: 100%; border: none; }
+    .tag-quad {
+      position: absolute; top: 8px; left: 8px; z-index: 5;
+      background: rgba(2, 6, 23, 0.85); color: #00f5d4;
+      padding: 4px 8px; font-size: 11px; font-weight: bold;
+      border: 1px solid #00f5d4; border-radius: 4px;
+    }
+
+    /* Quadrante 3: Painel de Comando e Telemetria (Base Direita) */
+    .quad-comando {
+      background: rgba(4, 14, 28, 0.95);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
     .relogio { display: flex; justify-content: space-between; background: rgba(0, 245, 212, 0.1); padding: 6px 8px; border-radius: 6px; margin-bottom: 8px; font-family: monospace; font-size: 12px; color: #00f5d4; }
-    h2 { margin: 0 0 10px 0; font-size: 15px; color: #fff; display: flex; justify-content: space-between; }
+    h2 { margin: 0 0 8px 0; font-size: 14px; color: #fff; display: flex; justify-content: space-between; }
     .live { font-size: 10px; background: #ff0055; padding: 2px 6px; border-radius: 4px; }
-    .busca { display: flex; gap: 6px; margin-bottom: 10px; }
-    input { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #00f5d4; background: #000a14; color: #fff; font-size: 13px; }
-    button { padding: 8px 12px; border-radius: 6px; border: none; background: #00f5d4; color: #000; font-weight: bold; font-size: 12px; cursor: pointer; }
-    .card { background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; font-size: 12px; border-left: 3px solid #00f5d4; line-height: 1.5; }
+    .busca { display: flex; gap: 6px; margin-bottom: 8px; }
+    input { flex: 1; padding: 7px; border-radius: 6px; border: 1px solid #00f5d4; background: #000a14; color: #fff; font-size: 12px; }
+    button { padding: 7px 12px; border-radius: 6px; border: none; background: #00f5d4; color: #000; font-weight: bold; font-size: 12px; cursor: pointer; }
+    .card { background: rgba(255,255,255,0.05); padding: 9px; border-radius: 8px; font-size: 12px; border-left: 3px solid #00f5d4; line-height: 1.4; }
     .critico { border-left-color: #ff0055; background: rgba(255,0,85,0.2); }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-    .box { background: rgba(0,0,0,0.4); padding: 6px; border-radius: 5px; }
-    .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+    .box { background: rgba(0,0,0,0.4); padding: 5px; border-radius: 5px; font-size: 11px; }
+    .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
     .btn-sec { background: rgba(0,245,212,0.15); color: #00f5d4; border: 1px solid #00f5d4; }
-    .rodape { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; color: #8ecae6; }
+    .rodape { display: flex; justify-content: space-between; margin-top: 6px; font-size: 10px; color: #8ecae6; }
+
     #printArea { display: none; }
     @media print { body * { visibility: hidden; } #printArea, #printArea * { visibility: visible; } #printArea { display: block; position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 20px; } }
   </style>
   <script>
-  const g = document.createElement('script');
-  g.src = ['https:', '', 'unpkg.com', 'globe.gl'].join('/');
-  document.head.appendChild(g);
-</script>
-
+    const g = document.createElement('script');
+    g.src = ['https:', '', 'unpkg.com', 'globe.gl'].join('/');
+    document.head.appendChild(g);
+  </script>
 </head>
 <body>
-  <div id="painel">
-    <div class="relogio"><span id="horaLocal">--:--:--</span><span id="horaUTC">UTC --:--</span></div>
-    <h2><span>🛰️ RADAR CÍVICO PRO</span><span class="live">AO VIVO</span></h2>
-    <div class="busca"><input type="text" id="cidadeInput" placeholder="Cidade (ex: Cordeiro)"><button onclick="pesquisar()">Ir</button></div>
-    <div id="cardDados" class="card">Iniciando satélites...</div>
-    <div class="acoes">
-      <button class="btn-sec" onclick="gerarNF()">📄 Relatório / NF</button>
-      <button class="btn-sec" onclick="retomarOrbita()">🔄 Orbitar</button>
+  <div class="videowall">
+    <!-- Tela 1: Globo 3D -->
+    <div class="quad-globo">
+      <div class="tag-quad">🛰️ TELEMETRIA ORBITAL 3D</div>
+      <div id="globo"></div>
     </div>
-    <div class="rodape"><span id="timerTxt">Varredura: 03:00</span><span>v2.0 SaaS</span></div>
+
+    <!-- Tela 2: Radar Meteorológico Real (Windy Gratuito) -->
+    <div class="quad-radar">
+      <div class="tag-quad">🌧️ RADAR DE NUVENS E CHUVA AO VIVO</div>
+      <iframe id="mapaWindy" src="https://windy.com"></iframe>
+    </div>
+
+    <!-- Tela 3: Painel de Comando e Boletins -->
+    <div class="quad-comando">
+      <div>
+        <div class="relogio"><span id="horaLocal">--:--:--</span><span id="horaUTC">UTC --:--</span></div>
+        <h2><span>🏛️ SALA DE SITUAÇÃO • RADAR CÍVICO</span><span class="live">AO VIVO</span></h2>
+        <div class="busca"><input type="text" id="cidadeInput" placeholder="Cidade (ex: Cordeiro, Cantagalo)"><button onclick="pesquisar()">Ir</button></div>
+        <div id="cardDados" class="card">Sincronizando satélites...</div>
+      </div>
+      <div>
+        <div class="acoes">
+          <button class="btn-sec" onclick="gerarNF()">📄 Relatório / NF</button>
+          <button class="btn-sec" onclick="retomarOrbita()">🔄 Centralizar Globo</button>
+        </div>
+        <div class="rodape"><span id="timerTxt">Varredura: 03:00</span><span>v3.0 Video Wall</span></div>
+      </div>
+    </div>
   </div>
-  <div id="globo"></div>
+
   <div id="printArea"></div>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=11"></script>
+</body>
+</html>
