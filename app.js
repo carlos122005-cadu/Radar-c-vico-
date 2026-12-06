@@ -17,10 +17,7 @@ function iniciarTudo() {
     .width(boxGlobo.clientWidth || window.innerWidth * 0.58)
     .height(boxGlobo.clientHeight || window.innerHeight)
     .globeImageUrl(cdn + 'earth-blue-marble.jpg')
-    .bumpImageUrl(cdn + 'earth-topology.png')
     .backgroundImageUrl(cdn + 'night-sky.png')
-    .atmosphereColor('#00bbf9')
-    .atmosphereAltitude(0.18)
     .ringColor(d => d.cor).ringMaxRadius(5).ringPropagationSpeed(2)
     .arcsData([]).arcColor(() => ['#00f5d4', '#ff0055']).arcDashLength(0.4).arcDashAnimateTime(1500)
     .labelsData([]).labelText(d => d.nome).labelSize(0.15).labelDotRadius(0.05).labelColor(() => '#fff');
@@ -170,7 +167,6 @@ async function lerClima(lat, lng, nome, mover) {
     world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
     if (mover) {
       retomarOrbita();
-      // Atualiza o Radar de Nuvens Windy no quadrante superior direito
       const hostWindy = 'embed.' + 'windy.' + 'com';
       const urlWindy = ['https:', '', hostWindy, 'embed2.html'].join('/') + `?lat=${lat}&lon=${lng}&zoom=9&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`;
       const frame = document.getElementById('mapaWindy');
@@ -217,4 +213,6 @@ function gerarNF() {
 
   document.getElementById('printArea').innerHTML = `
     <div style="font-family: Arial, sans-serif; color: #1a1a1a; border: 2px solid #0f172a; padding: 25px; max-width: 800px; margin: auto;">
-  
+      <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 15px;">
+        <div>
+      
