@@ -35,45 +35,52 @@ function retomarOrbita() {
 async function pesquisar() {
   const q = document.getElementById('cidadeInput').value.trim();
   if (!q) return;
-  document.getElementById('cardDados').innerText = 'Buscando ' + q + '...';
-  const hostGeo = 'geocoding-api.' + 'open-meteo.com';
-  const url = ['https:', '', hostGeo, 'v1', 'search'].join('/') + '?name=' + encodeURIComponent(q) + '&count=1&language=pt';
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.results && data.results[0]) {
-    const l = data.results[0];
-    atual = { nome: `${l.name}, ${l.country_code}`, lat: l.latitude, lng: l.longitude };
-    segs = 180;
-    lerClima(l.latitude, l.longitude, atual.nome, true);
-  } else {
-    document.getElementById('cardDados').innerText = 'Cidade não encontrada.';
+  document.getElementById('cardDados').innerText = 'Localizando ' + q + '...';
+  try {
+    const url = 'https:' + 'https://openstreetmap.org' + encodeURIComponent(q);
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && data[0]) {
+      const l = data[0];
+      const nomeCurto = l.display_name.split(',').slice(0, 2).join(',');
+      atual = { nome: nomeCurto, lat: parseFloat(l.lat), lng: parseFloat(l.lon) };
+      segs = 180;
+      lerClima(atual.lat, atual.lng, atual.nome, true);
+    } else {
+      document.getElementById('cardDados').innerText = 'Local não encontrado. Tente outro nome.';
+    }
+  } catch (err) {
+    document.getElementById('cardDados').innerText = 'Erro na busca: ' + err.message;
   }
 }
 
 async function lerClima(lat, lng, nome, mover) {
-  const hostClima = 'api.' + 'open-meteo.com';
-  const url = ['https:', '', hostClima, 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto`;
-  const res = await fetch(url);
-  const data = await res.json();
-  const c = data.current;
-  const chuva = c.precipitation || 0;
-  const solo = c.soil_moisture_0_to_1cm ? Math.round(c.soil_moisture_0_to_1cm * 100) : 0;
-  const alerta = chuva > 5 || solo > 45;
+  try {
+    const url = 'https:' + 'https://open-meteo.com' + lat + '&longitude=' + lng + '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto';
+    const res = await fetch(url);
+    const data = await res.json();
+    const c = data.current;
+    const chuva = c.precipitation || 0;
+    const solo = c.soil_moisture_0_to_1cm ? Math.round(c.soil_moisture_0_to_1cm * 100) : 0;
+    const alerta = chuva > 5 || solo > 45;
 
-  world.ringsData([{ lat, lng, cor: alerta ? '#ff0055' : '#00f5d4' }]);
-  world.labelsData([{ lat, lng, nome: nome.split(',')[0] }]);
-  world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
-  if (mover) retomarOrbita();
+    world.ringsData([{ lat, lng, cor: alerta ? '#ff0055' : '#00f5d4' }]);
+    world.labelsData([{ lat, lng, nome: nome.split(',')[0] }]);
+    world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
+    if (mover) retomarOrbita();
 
-  reg = { nome, chuva, solo, temp: c.temperature_2m, umid: c.relative_humidity_2m, data: new Date().toLocaleString('pt-BR') };
-  const card = document.getElementById('cardDados');
-  card.className = alerta ? 'card critico' : 'card';
-  card.innerHTML = `<b>📍 ${nome}</b><div class="grid">
-    <div class="box">🌧️ Chuva: <b>${chuva} mm</b></div>
-    <div class="box">⛰️ Solo: <b>${solo}%</b></div>
-    <div class="box">💧 Ar: <b>${c.relative_humidity_2m}%</b></div>
-    <div class="box">🌡️ Temp: <b>${c.temperature_2m}°C</b></div>
-  </div>`;
+    reg = { nome, chuva, solo, temp: c.temperature_2m, umid: c.relative_humidity_2m, data: new Date().toLocaleString('pt-BR') };
+    const card = document.getElementById('cardDados');
+    card.className = alerta ? 'card critico' : 'card';
+    card.innerHTML = `<b>📍 ${nome}</b><div class="grid">
+      <div class="box">🌧️ Chuva: <b>${chuva} mm</b></div>
+      <div class="box">⛰️ Solo: <b>${solo}%</b></div>
+      <div class="box">💧 Ar: <b>${c.relative_humidity_2m}%</b></div>
+      <div class="box">🌡️ Temp: <b>${c.temperature_2m}°C</b></div>
+    </div>`;
+  } catch (err) {
+    document.getElementById('cardDados').innerText = 'Erro no satélite: ' + err.message;
+  }
 }
 
 function gerarNF() {
