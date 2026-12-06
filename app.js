@@ -79,12 +79,12 @@ async function lerClima(lat, lng, nome, mover) {
     const umid = c.relative_humidity_2m || 0;
     const solo = Math.min(99, Math.round((umid * 0.45) + (chuva * 4)));
 
-    // Classificação automática do tipo de incidente
+    // Calibrado: só dispara alerta crítico com volume real de perigo
     let tipoIncidente = '';
     if (chuva > 15 || c.weather_code >= 95) tipoIncidente = '⛈️ TEMPESTADE SEVERA / ALAGAMENTO';
-    else if (chuva > 2 || c.weather_code >= 80) tipoIncidente = '🌊 CHUVA INTENSA / RISCO DE ENCHENTE';
-    else if (solo > 65) tipoIncidente = '⛰️ SOLO SATURADO / RISCO DE DESLIZAMENTO';
-    else if (c.temperature_2m > 33 && umid < 35) tipoIncidente = '🔥 ALERTA DE SECA / RISCO DE INCÊNDIO';
+    else if (chuva > 8) tipoIncidente = '🌊 CHUVA FORTE / RISCO DE ENCHENTE';
+    else if (solo > 75) tipoIncidente = '⛰️ SOLO SATURADO / RISCO DE DESLIZAMENTO';
+    else if (c.temperature_2m > 34 && umid < 30) tipoIncidente = '🔥 ALERTA DE SECA / RISCO DE INCÊNDIO';
 
     const alerta = tipoIncidente !== '';
     let blocoAlerta = '';
@@ -134,4 +134,4 @@ function gerarNF() {
     <p><b>Última Telemetria:</b> Chuva ${reg.chuva}mm | Risco Solo ${reg.solo}% | Umidade ${reg.umid}% | Temp ${reg.temp}°C</p>
     <br><p>____________________________________<br>Assinatura Responsável / Prefeitura</p>`;
   window.print();
-    }
+}
