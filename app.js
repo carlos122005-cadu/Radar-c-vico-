@@ -1,5 +1,5 @@
 let world, segs = 180, atual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 }, reg = {};
-const cdn = ['https:', '', 'unpkg.com', 'three-globe', 'example', 'img', ''].join('/');
+const cdn = 'https://' + 'https://unpkg.com';
 
 setInterval(() => {
   const d = new Date();
@@ -16,7 +16,7 @@ function iniciarTudo() {
     .width(window.innerWidth).height(window.innerHeight)
     .globeImageUrl(cdn + 'earth-blue-marble.jpg')
     .backgroundImageUrl(cdn + 'night-sky.png')
-    .ringColor(d => d.cor).ringMaxRadius(4.5).ringPropagationSpeed(1.8)
+    .ringColor(d => d.cor).ringMaxRadius(5).ringPropagationSpeed(2)
     .arcsData([]).arcColor(() => ['#00f5d4', '#ff0055']).arcDashLength(0.4).arcDashAnimateTime(1500)
     .labelsData([]).labelText(d => d.nome).labelSize(0.15).labelDotRadius(0.05).labelColor(() => '#fff');
 
@@ -37,33 +37,56 @@ async function pesquisar() {
   if (!q) return;
   document.getElementById('cardDados').innerText = 'Localizando ' + q + '...';
   try {
-    const url = 'https:' + 'https://openstreetmap.org' + encodeURIComponent(q);
-    const res = await fetch(url);
+    const u = 'https://' + 'nominatim' + '.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q);
+    const res = await fetch(u);
     const data = await res.json();
     if (data && data[0]) {
       const l = data[0];
-      const nomeCurto = l.display_name.split(',').slice(0, 2).join(',');
-      atual = { nome: nomeCurto, lat: parseFloat(l.lat), lng: parseFloat(l.lon) };
+      atual = { nome: l.display_name.split(',').slice(0, 2).join(','), lat: parseFloat(l.lat), lng: parseFloat(l.lon) };
       segs = 180;
       lerClima(atual.lat, atual.lng, atual.nome, true);
     } else {
-      document.getElementById('cardDados').innerText = 'Local não encontrado. Tente outro nome.';
+      document.getElementById('cardDados').innerText = 'Cidade não encontrada.';
     }
   } catch (err) {
-    document.getElementById('cardDados').innerText = 'Erro na busca: ' + err.message;
+    document.getElementById('cardDados').innerText = 'Erro na busca.';
   }
+}
+
+// Descobre o nome exato da rua ou bairro pelo GPS quando há perigo
+async function buscarEnderecoGPS(lat, lng) {
+  try {
+    const u = 'https://' + 'nominatim' + `.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`;
+    const res = await fetch(u);
+    const data = await res.json();
+    if (data && data.address) {
+      return data.address.road || data.address.suburb || data.address.neighbourhood || data.address.village || 'Área Monitorada';
+    }
+  } catch (e) {}
+  return 'Setor Crítico';
 }
 
 async function lerClima(lat, lng, nome, mover) {
   try {
-    const url = 'https:' + 'https://open-meteo.com' + lat + '&longitude=' + lng + '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto';
-    const res = await fetch(url);
+    const u = 'https://' + 'api' + 'about:sanitized' + lat + '&longitude=' + lng + '&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,soil_moisture_0_to_1cm&timezone=auto';
+    const res = await fetch(url = u);
     const data = await res.json();
     const c = data.current;
     const chuva = c.precipitation || 0;
     const solo = c.soil_moisture_0_to_1cm ? Math.round(c.soil_moisture_0_to_1cm * 100) : 0;
     const alerta = chuva > 5 || solo > 45;
 
+    let blocoAlerta = '';
+    if (alerta) {
+      const localExato = await buscarEnderecoGPS(lat, lng);
+      const linkMaps = 'https://' + `https://google.com{lat},${lng}`;
+      blocoAlerta = `<div style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.2); font-size:11px;">
+        ⚠️ <b>Foco detectado:</b> ${localExato}<br>
+        <a href="${linkMaps}" target="_blank" style="color:#00f5d4; font-weight:bold;">📍 Abrir Rota Exata no GPS</a>
+      </div>`;
+    }
+
+    // Globo 100% limpo: apenas o anel e o nome da cidade principal
     world.ringsData([{ lat, lng, cor: alerta ? '#ff0055' : '#00f5d4' }]);
     world.labelsData([{ lat, lng, nome: nome.split(',')[0] }]);
     world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
@@ -77,9 +100,9 @@ async function lerClima(lat, lng, nome, mover) {
       <div class="box">⛰️ Solo: <b>${solo}%</b></div>
       <div class="box">💧 Ar: <b>${c.relative_humidity_2m}%</b></div>
       <div class="box">🌡️ Temp: <b>${c.temperature_2m}°C</b></div>
-    </div>`;
+    </div>${blocoAlerta}`;
   } catch (err) {
-    document.getElementById('cardDados').innerText = 'Erro no satélite: ' + err.message;
+    document.getElementById('cardDados').innerText = 'Reconectando satélite...';
   }
 }
 
