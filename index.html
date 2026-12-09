@@ -114,7 +114,7 @@ async function iniciarSaaS() {
   const headers = { 'apikey': supaKey, 'Authorization': 'Bearer ' + supaKey };
 
   try {
-    const rPref = await fetch(`${supaUrl}/rest/v1/prefeituras?slug=eq.${slug}&select=*`, { headers });
+    const rPref = await fetch(supaUrl + '/rest/v1/prefeituras?slug=eq.' + slug + '&select=*', { headers });
     const listaPref = await rPref.json();
 
     if (listaPref && listaPref.length > 0) {
@@ -125,10 +125,10 @@ async function iniciarSaaS() {
       }
       atual = { nome: pref.municipio, lat: pref.lat, lng: pref.lng };
       const brand = document.querySelector('.brand');
-      if (brand) brand.innerHTML = `${pref.nome_oficial} <span style="color:#38bdf8">X</span>`;
+      if (brand) brand.innerHTML = pref.nome_oficial + ' <span style="color:#38bdf8">X</span>';
     }
 
-    const rPontos = await fetch(`${supaUrl}/rest/v1/pontos_criticos?prefeitura_slug=eq.${slug}&select=*`, { headers });
+    const rPontos = await fetch(supaUrl + '/rest/v1/pontos_criticos?prefeitura_slug=eq.' + slug + '&select=*', { headers });
     pontosCidade = await rPontos.json();
 
     if (pontosCidade && pontosCidade.length > 0) {
@@ -139,7 +139,7 @@ async function iniciarSaaS() {
         if (!world.controls().autoRotate) return;
         const p = pontosCidade[idxPatrulha % pontosCidade.length];
         world.pointOfView({ lat: p.lat - 1.5, lng: p.lng, altitude: 0.55 }, 2000);
-        document.getElementById('timer').innerText = `PATRULHA: ${p.nome_ponto}`;
+        document.getElementById('timer').innerText = 'PATRULHA: ' + p.nome_ponto;
         idxPatrulha++;
       }, 6000);
     }
