@@ -1,73 +1,6 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RADAR CÍVICO • ORBITAL COMMAND</title>
-<style>
-*{box-sizing:border-box}
-body,html{margin:0;padding:0;width:100%;height:100%;background:#000205;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden}
-#globo{position:fixed;inset:0;width:100vw;height:100vh;z-index:1}
-#hud{position:fixed;top:12px;left:12px;right:12px;z-index:10;max-width:380px;margin:0 auto;background:rgba(6,11,19,0.78);border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:12px;backdrop-filter:blur(16px);box-shadow:0 20px 50px rgba(0,0,0,0.9)}
-.telemetria-top{display:flex;justify-content:space-between;align-items:center;font-family:monospace;font-size:10px;color:#38bdf8;border-bottom:1px solid rgba(56,189,248,0.18);padding-bottom:6px;margin-bottom:8px;letter-spacing:0.8px}
-.status-dot{display:inline-block;width:6px;height:6px;background:#10b981;border-radius:50%;margin-right:4px;box-shadow:0 0 8px #10b981}
-.header-main{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.brand{font-size:13px;font-weight:700;letter-spacing:1.5px;color:#fff;text-transform:uppercase}
-.gps-coords{font-family:monospace;font-size:10px;color:#94a3b8}
-.search-bar{display:flex;gap:5px;margin-bottom:10px}
-input{flex:1;padding:7px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.8);color:#fff;font-size:12px;outline:none}
-button{padding:7px 12px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.15);color:#38bdf8;font-weight:600;font-size:11px;letter-spacing:0.5px;cursor:pointer;text-transform:uppercase}
-.data-panel{background:rgba(15,23,42,0.55);padding:10px;border-radius:8px;border-left:2px solid #38bdf8;font-size:12px}
-.data-panel.crit{border-left-color:#f43f5e;background:rgba(244,63,94,0.12)}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
-.m-box{background:rgba(2,6,23,0.6);padding:5px;border-radius:5px;text-align:center}
-.m-lbl{font-size:9px;color:#94a3b8;text-transform:uppercase}
-.m-val{font-family:monospace;font-size:12px;font-weight:bold;color:#fff;margin-top:2px}
-.footer-hud{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px}
-.btn-mini{flex:1;padding:6px;font-size:10px;background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.15);color:#e2e8f0}
-.orbital-footer{position:fixed;bottom:12px;left:16px;right:16px;z-index:5;display:flex;justify-content:space-between;pointer-events:none;font-family:monospace;font-size:10px;color:rgba(148,163,184,0.7)}
-#printArea{display:none}
-@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{display:block;position:fixed;inset:0;background:#fff;color:#000;padding:25px}}
-</style>
-<script>
-const g = document.createElement('script');
-g.src = ['https:', '', 'unpkg.' + 'com', 'globe.gl'].join('/');
-document.head.appendChild(g);
-const sb = document.createElement('script');
-sb.src = ['https:', '', 'cdn.jsdelivr.' + 'net', 'npm', '@supabase', 'supabase-js@2'].join('/');
-document.head.appendChild(sb);
-</script>
-</head>
-<body>
-<div id="globo"></div>
-<div id="hud">
-  <div class="telemetria-top">
-    <span><span class="status-dot"></span>SAT-LINK ONLINE</span>
-    <span id="hLoc">--:--:--</span>
-    <span id="hUtc">UTC --:--</span>
-  </div>
-  <div class="header-main">
-    <div class="brand">RADAR CÍVICO <span style="color:#38bdf8">X</span></div>
-    <div class="gps-coords" id="coordsTxt">-22.0286°, -42.3611°</div>
-  </div>
-  <div class="search-bar">
-    <input id="inp" placeholder="Alvo (ex: Cordeiro RJ, Cantagalo RJ)">
-    <button onclick="buscar()">SCAN</button>
-  </div>
-  <div id="card" class="data-panel">Inicializando telemetria orbital...</div>
-  <div class="footer-hud">
-    <button class="btn-mini" onclick="nf()">📄 Boletim / NF</button>
-    <button class="btn-mini" onclick="girar()">🎯 Travar Órbita</button>
-  </div>
-</div>
-<div class="orbital-footer">
-  <span id="timer">NEXT SCAN: 03:00</span>
-  <span id="dbStatus">DB: STANDBY</span>
-</div>
-<div id="printArea"></div>
-
 <script>
 let world, timer, segs = 180, totalReg = 1, atual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 }, reg = {};
+let pontosCidade = [], idxPatrulha = 0;
 const cdn = ['https:', '', 'unpkg.' + 'com', 'three-globe', 'example', 'img', ''].join('/');
 const supaUrl = ['https:', '', 'gluyeyyfxgjdwdfzpubd.' + 'supabase.' + 'co'].join('/');
 const supaKey = 'sb_publishable_y_zODupl0sO-NuCZKCdzWg_DLZzc5R1';
@@ -75,17 +8,17 @@ const supaKey = 'sb_publishable_y_zODupl0sO-NuCZKCdzWg_DLZzc5R1';
 setInterval(() => {
   const d = new Date();
   document.getElementById('hLoc').innerText = d.toLocaleTimeString('pt-BR');
-  document.getElementById('hUtc').innerText = 'UTC ' + d.getUTCHours().toString().padStart(2,'0') + ':' + d.getUTCMinutes().toString().padStart(2,'0') + 'Z';
+  document.getElementById('hUtc').innerText = 'UTC ' + d.getUTCHours().toString().padStart(2, '0') + ':' + d.getUTCMinutes().toString().padStart(2, '0') + 'Z';
   segs--;
   if (segs <= 0) { segs = 180; clima(atual.lat, atual.lng, atual.nome, false); }
-  document.getElementById('timer').innerText = 'NEXT SCAN: 0' + Math.floor(segs/60) + ':' + (segs%60).toString().padStart(2,'0');
+  if (pontosCidade.length === 0) {
+    document.getElementById('timer').innerText = 'NEXT SCAN: 0' + Math.floor(segs / 60) + ':' + (segs % 60).toString().padStart(2, '0');
+  }
 }, 1000);
 
 function iniciar() {
   if (typeof Globe === 'undefined') { setTimeout(iniciar, 300); return; }
   const b = document.getElementById('globo');
-  const sats = [];
-  for(let i=0; i<24; i++) sats.push({ lat: Math.sin(i)*60, lng: (i*15)-180, alt: 0.12 });
 
   world = Globe()(b)
     .width(window.innerWidth)
@@ -95,29 +28,69 @@ function iniciar() {
     .backgroundImageUrl(cdn + 'night-sky.png')
     .atmosphereColor('#38bdf8')
     .atmosphereAltitude(0.16)
-    .ringColor(d => d.c).ringMaxRadius(4.5).ringPropagationSpeed(2.2)
+    .ringColor(d => d.r).ringMaxRadius(4.5).ringPropagationSpeed(2.2)
     .arcsData([]).arcColor(() => ['#38bdf8', '#f43f5e']).arcDashLength(0.5).arcDashGap(0.2).arcDashAnimateTime(1200)
-    .pointsData(sats).pointAltitude('alt').pointColor(() => 'rgba(56,189,248,0.65)').pointRadius(0.18)
-    .labelsData([]).labelText(d => d.n).labelSize(0.14).labelDotRadius(0.04).labelColor(() => '#f8fafc');
+    .labelsData([]).labelText(d => d.n).labelSize(0.22).labelDotRadius(0.12).labelColor(() => '#f8fafc');
 
   world.controls().autoRotate = true;
   world.controls().autoRotateSpeed = 0.45;
-  world.pointOfView({ lat: atual.lat - 4, lng: atual.lng, altitude: 0.9 }, 0);
+  world.pointOfView({ lat: atual.lat - 1.5, lng: atual.lng, altitude: 0.55 }, 0);
   b.onpointerdown = () => { world.controls().autoRotate = false; clearTimeout(timer); };
   b.onpointerup = () => { timer = setTimeout(() => world.controls().autoRotate = true, 10000); };
   window.onresize = () => { if (world) world.width(window.innerWidth).height(window.innerHeight); };
-  clima(atual.lat, atual.lng, atual.nome, true);
+
+  iniciarSaaS();
 }
 window.onload = iniciar;
+
+async function iniciarSaaS() {
+  const params = new URLSearchParams(window.location.search);
+  const slug = (params.get('prefeitura') || 'cordeiro').toLowerCase();
+  const headers = { 'apikey': supaKey, 'Authorization': 'Bearer ' + supaKey };
+
+  try {
+    const rPref = await fetch(`${supaUrl}/rest/v1/prefeituras?slug=eq.${slug}&select=*`, { headers });
+    const listaPref = await rPref.json();
+
+    if (listaPref && listaPref.length > 0) {
+      const pref = listaPref[0];
+      if (!pref.ativo) {
+        document.getElementById('card').innerHTML = '<div style="color:#f43f5e;font-weight:bold;">LICENÇA SUSPENSA — Contate o suporte Radar Cívico X.</div>';
+        return;
+      }
+      atual = { nome: pref.municipio, lat: pref.lat, lng: pref.lng };
+      const brand = document.querySelector('.brand');
+      if (brand) brand.innerHTML = `${pref.nome_oficial} <span style="color:#38bdf8">X</span>`;
+    }
+
+    const rPontos = await fetch(`${supaUrl}/rest/v1/pontos_criticos?prefeitura_slug=eq.${slug}&select=*`, { headers });
+    pontosCidade = await rPontos.json();
+
+    if (pontosCidade && pontosCidade.length > 0) {
+      world.ringsData(pontosCidade.map(p => ({ lat: p.lat, lng: p.lng, r: '#38bdf8' })));
+      world.labelsData(pontosCidade.map(p => ({ lat: p.lat, lng: p.lng, n: p.nome_ponto })));
+
+      setInterval(() => {
+        if (!world.controls().autoRotate) return;
+        const p = pontosCidade[idxPatrulha % pontosCidade.length];
+        world.pointOfView({ lat: p.lat - 1.5, lng: p.lng, altitude: 0.55 }, 2000);
+        document.getElementById('timer').innerText = `PATRULHA: ${p.nome_ponto}`;
+        idxPatrulha++;
+      }, 6000);
+    }
+  } catch (e) {}
+
+  clima(atual.lat, atual.lng, atual.nome, true);
+}
 
 function girar() {
   clearTimeout(timer);
   world.controls().autoRotate = true;
-  world.pointOfView({ lat: atual.lat + 4, lng: atual.lng, altitude: 0.38 }, 1500);
+  world.pointOfView({ lat: atual.lat - 1.5, lng: atual.lng, altitude: 0.55 }, 1500);
 }
 
 async function buscar() {
-  let q = document.getElementById('inp').value.trim();
+  const q = document.getElementById('inp').value.trim();
   if (!q) return;
   document.getElementById('card').innerText = 'Rastreando ' + q + '...';
   try {
@@ -125,7 +98,7 @@ async function buscar() {
     const r = await fetch(u);
     const d = await r.json();
     if (d[0]) {
-      atual = { nome: d[0].display_name.split(',').slice(0,2).join(','), lat: +d[0].lat, lng: +d[0].lon };
+      atual = { nome: d[0].display_name.split(',').slice(0, 2).join(','), lat: +d[0].lat, lng: +d[0].lon };
       segs = 180;
       clima(atual.lat, atual.lng, atual.nome, true);
     } else {
@@ -141,6 +114,7 @@ async function salvarBanco(nome, lat, lng, chuva, solo, al) {
       method: 'POST',
       headers: {
         'apikey': supaKey,
+        'Authorization': 'Bearer ' + supaKey,
         'Content-Type': 'application/json',
         'Prefer': 'return=minimal'
       },
@@ -155,7 +129,7 @@ async function salvarBanco(nome, lat, lng, chuva, solo, al) {
     });
     if (res.ok) {
       totalReg++;
-      document.getElementById('dbStatus').innerHTML = `<span style="color:#10b981">● DB SYNC: OK</span>`;
+      document.getElementById('dbStatus').innerHTML = '<span style="color:#10b981">● DB SYNC: OK</span>';
     } else {
       document.getElementById('dbStatus').innerText = 'DB ERR: ' + res.status;
     }
@@ -163,22 +137,23 @@ async function salvarBanco(nome, lat, lng, chuva, solo, al) {
     document.getElementById('dbStatus').innerText = 'DB OFFLINE';
   }
 }
-  
 
 async function clima(lat, lng, nome, mover) {
   try {
     document.getElementById('coordsTxt').innerText = lat.toFixed(4) + '°, ' + lng.toFixed(4) + '°';
-    const u = ['https:', '', 'api.' + 'open-meteo.' + 'com', 'v1', 'forecast'].join('/') + '?latitude=' + lat + '&longitude=' + lng + '&current=temperature_2m,relative_humidity_2m,precipitation,rain,wind_speed_10m&timezone=auto';
+    const u = ['https:', '', 'api.' + 'open-meteo.' + 'com', 'v1', 'forecast'].join('/') + '?latitude=' + lat + '&longitude=' + lng + '&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m';
     const r = await fetch(u);
     const c = (await r.json()).current;
     const chuva = c.precipitation || c.rain || 0;
     const umid = c.relative_humidity_2m || 0;
     const vento = Math.round(c.wind_speed_10m || 0);
     const solo = Math.min(99, Math.round((umid * 0.45) + (chuva * 4)));
-    const al = chuva > 8 || solo > 75 || (c.temperature_2m > 34 && umid < 30);
+    const al = chuva > 6 || solo > 75 || (c.temperature_2m > 34 && umid < 30);
 
-    world.ringsData([{ lat, lng, c: al ? '#f43f5e' : '#38bdf8' }]);
-    world.labelsData([{ lat, lng, n: nome.split(',')[0].toUpperCase() }]);
+    if (pontosCidade.length === 0) {
+      world.ringsData([{ lat, lng, r: al ? '#f43f5e' : '#38bdf8' }]);
+      world.labelsData([{ lat, lng, n: nome.split(',')[0].toUpperCase() }]);
+    }
     world.arcsData([{ startLat: lat + 10, startLng: lng - 14, endLat: lat, endLng: lng }]);
     if (mover) girar();
 
@@ -186,6 +161,7 @@ async function clima(lat, lng, nome, mover) {
     salvarBanco(nome, lat, lng, chuva, solo, al);
 
     const card = document.getElementById('card');
+    card.className = al ? 'data-panel crit' : 'data-panel';
     card.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div><b style="color:#fff;font-size:13px;">${nome}</b><div style="font-size:10px;color:#94a3b8;">STATUS: ${al ? 'ALERTA' : 'NOMINAL'}</div></div>
@@ -202,20 +178,18 @@ async function clima(lat, lng, nome, mover) {
 
 function nf() {
   const agora = new Date();
-  const prot = 'RCX-' + agora.getFullYear() + (agora.getMonth()+1).toString().padStart(2,'0') + '-' + Math.floor(1000 + Math.random() * 9000);
+  const prot = 'RCX-' + agora.getFullYear() + (agora.getMonth() + 1).toString().padStart(2, '0') + '-' + Math.floor(1000 + Math.random() * 9000);
   document.getElementById('printArea').innerHTML = `
     <div style="border:2px solid #0f172a;padding:25px;font-family:Arial,sans-serif;">
-      <h2>RADAR CÍVICO X • RELATÓRIO MENSAL (NOTA FISCAL)</h2>
+      <h2>RADAR CÍVICO X - RELATÓRIO MENSAL (NOTA FISCAL)</h2>
       <p><b>Protocolo:</b> ${prot} | <b>Emissão:</b> ${reg.data}</p>
       <p><b>Município:</b> ${reg.nome} | <b>Auditorias Nuvem:</b> ${totalReg} leituras</p>
-      <p><b>SLA Orbital:</b> 99,9% Disponibilidade (Varredura a cada 3 min)</p>
+      <p><b>SLA Orbital:</b> 99.9% Disponibilidade (Varredura a cada 3 min)</p>
       <hr><p><b>Leitura:</b> Chuva ${reg.chuva}mm | Vento ${reg.vento}km/h | Solo ${reg.solo}% | Umidade ${reg.umid}% | Temp ${reg.temp}°C</p>
-      <br><p>____________________________________<br>Responsável Técnico / Fiscal do Contrato</p>
+      <br><p>___________________________<br>Responsável Técnico / Fiscal do Contrato</p>
     </div>`;
   window.print();
 }
 </script>
 </body>
 </html>
-
-  
