@@ -30,7 +30,7 @@ function iniciarTudo() {
 
   world.controls().autoRotate = true;
   world.controls().autoRotateSpeed = 0.5;
-  world.pointOfView({ lat: atual.lat - 2, lng: atual.lng + 5, altitude: 0.6 }, 0);
+  world.pointOfView({ lat: atual.lat - 1.5, lng: atual.lng + 5, altitude: 0.55 }, 0);
 
   boxGlobo.addEventListener('pointerdown', () => {
     world.controls().autoRotate = false;
