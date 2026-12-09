@@ -1,13 +1,19 @@
 let world, segs = 180, timerInatividade, atual = { nome: 'Cordeiro, RJ', lat: -22.0286, lng: -42.3611 }, reg = {};
+let pontosCidade = [], indicePatrulha = 0;
 const cdn = ['https:', '', 'unpkg.com', 'three-globe', 'example', 'img', ''].join('/');
 
 setInterval(() => {
   const d = new Date();
-  document.getElementById('horaLocal').innerText = d.toLocaleTimeString('pt-BR');
-  document.getElementById('horaUTC').innerText = `UTC ${d.getUTCHours().toString().padStart(2,'0')}:${d.getUTCMinutes().toString().padStart(2,'0')}Z`;
+  const hLocal = document.getElementById('horaLocal');
+  const hUtc = document.getElementById('horaUTC');
+  if (hLocal) hLocal.innerText = d.toLocaleTimeString('pt-BR');
+  if (hUtc) hUtc.innerText = `UTC ${d.getUTCHours().toString().padStart(2, '0')}:${d.getUTCMinutes().toString().padStart(2, '0')}`;
   segs--;
   if (segs <= 0) { segs = 180; lerClima(atual.lat, atual.lng, atual.nome, false); }
-  document.getElementById('timerTxt').innerText = `Varredura: 0${Math.floor(segs/60)}:${(segs%60).toString().padStart(2,'0')}`;
+  const tTxt = document.getElementById('timerTxt');
+  if (tTxt && pontosCidade.length === 0) {
+    tTxt.innerText = `Varredura: 0${Math.floor(segs / 60)}:${(segs % 60).toString().padStart(2, '0')}`;
+  }
 }, 1000);
 
 function iniciarTudo() {
@@ -20,10 +26,11 @@ function iniciarTudo() {
     .backgroundImageUrl(cdn + 'night-sky.png')
     .ringColor(d => d.cor).ringMaxRadius(5).ringPropagationSpeed(2)
     .arcsData([]).arcColor(() => ['#00f5d4', '#ff0055']).arcDashLength(0.4).arcDashAnimateTime(1500)
-    .labelsData([]).labelText(d => d.nome).labelSize(0.15).labelDotRadius(0.05).labelColor(() => '#fff');
+    .labelsData([]).labelText(d => d.nome).labelSize(0.35).labelDotRadius(0.18).labelColor(() => '#fff');
 
   world.controls().autoRotate = true;
   world.controls().autoRotateSpeed = 0.5;
+  world.pointOfView({ lat: atual.lat - 2, lng: atual.lng + 5, altitude: 0.6 }, 0);
 
   boxGlobo.addEventListener('pointerdown', () => {
     world.controls().autoRotate = false;
@@ -42,23 +49,69 @@ function iniciarTudo() {
     }
   });
 
-  lerClima(atual.lat, atual.lng, atual.nome, true);
+  iniciarSaaS();
 }
 window.onload = iniciarTudo;
+
+async function iniciarSaaS() {
+  const params = new URLSearchParams(window.location.search);
+  const slug = (params.get('prefeitura') || 'cordeiro').toLowerCase();
+  const baseUrl = 'https://gluyeyyfxgjdwdfzpubd' + '.supabase.co/rest/v1';
+  const key = 'sb_publishable_y_zODupl0sO-NuCZKCdzWg_DLZzc5R1';
+  const headers = { 'apikey': key, 'Authorization': 'Bearer ' + key };
+
+  try {
+    const rPref = await fetch(`${baseUrl}/prefeituras?slug=eq.${slug}&select=*`, { headers });
+    const listaPref = await rPref.json();
+
+    if (listaPref && listaPref.length > 0) {
+      const pref = listaPref[0];
+      if (!pref.ativo) {
+        document.getElementById('cardDados').innerHTML =
+          '<div style="color:#ff0055;font-weight:bold;padding:10px;">LICENÇA SUSPENSA — Contate o suporte Radar Cívico X.</div>';
+        return;
+      }
+      atual = { nome: pref.municipio, lat: pref.lat, lng: pref.lng };
+      const topo = document.querySelector('.header-title, h1');
+      if (topo) topo.innerText = pref.nome_oficial;
+    }
+
+    const rPontos = await fetch(`${baseUrl}/pontos_criticos?prefeitura_slug=eq.${slug}&select=*`, { headers });
+    pontosCidade = await rPontos.json();
+
+    if (pontosCidade && pontosCidade.length > 0) {
+      world.ringsData(pontosCidade.map(p => ({ lat: p.lat, lng: p.lng, cor: '#00f5d4' })));
+      world.labelsData(pontosCidade.map(p => ({ lat: p.lat, lng: p.lng, nome: p.nome_ponto })));
+
+      setInterval(() => {
+        if (!world.controls().autoRotate) return;
+        const p = pontosCidade[indicePatrulha % pontosCidade.length];
+        world.pointOfView({ lat: p.lat - 0.12, lng: p.lng, altitude: 0.32 }, 2000);
+        const sub = document.getElementById('timerTxt');
+        if (sub) sub.innerText = `PATRULHA: ${p.nome_ponto} (${p.categoria})`;
+        indicePatrulha++;
+      }, 6000);
+    }
+  } catch (e) {
+    console.log('Modo padrao:', e);
+  }
+
+  lerClima(atual.lat, atual.lng, atual.nome, true);
+}
 
 function retomarOrbita() {
   clearTimeout(timerInatividade);
   world.controls().autoRotate = true;
-  world.pointOfView({ lat: atual.lat, lng: atual.lng, altitude: 0.28 }, 1500);
+  world.pointOfView({ lat: atual.lat, lng: atual.lng, altitude: 0.35 }, 1500);
 }
 
 async function pesquisar() {
   const q = document.getElementById('cidadeInput').value.trim();
   if (!q) return;
-  document.getElementById('cardDados').innerText = 'Localizando ' + q + '...';
+  document.getElementById('cardDados').innerText = `Localizando ${q}...`;
   try {
     const dom = 'nominatim.' + 'openstreetmap.' + 'org';
-    const u = ['https:', '', dom, 'search'].join('/') + '?format=json&limit=1&q=' + encodeURIComponent(q);
+    const u = ['https:', '', dom, 'search'].join('/') + `?format=json&limit=1&q=${encodeURIComponent(q)}`;
     const res = await fetch(u);
     const data = await res.json();
     if (data && data[0]) {
@@ -89,7 +142,7 @@ async function buscarEnderecoGPS(lat, lng) {
 
 function traduzirClima(code) {
   if (code >= 95) return { icone: '⛈️', texto: 'Tempestade com Raios' };
-  if (code >= 80) return { icone: '🌧️', texto: 'Pancadas de Chuva' };
+  if (code >= 80) return { icone: '🌦️', texto: 'Pancadas de Chuva' };
   if (code >= 61) return { icone: '🌧️', texto: 'Chuva Contínua' };
   if (code >= 51) return { icone: '🌦️', texto: 'Chuvisco / Garoa' };
   if (code >= 45) return { icone: '🌫️', texto: 'Neblina / Nevoeiro' };
@@ -100,7 +153,8 @@ function traduzirClima(code) {
 async function lerClima(lat, lng, nome, mover) {
   try {
     const domClima = 'api.' + 'open-meteo.' + 'com';
-    const u = ['https:', '', domClima, 'v1', 'forecast'].join('/') + `?latitude=${lat}&longitude=${lng}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,wind_speed_10m,weather_code&hourly=precipitation&forecast_hours=3&timezone=auto`;
+    const u = ['https:', '', domClima, 'v1', 'forecast'].join('/') +
+      `?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m&hourly=precipitation&timezone=auto`;
     const res = await fetch(u);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
@@ -152,7 +206,7 @@ async function lerClima(lat, lng, nome, mover) {
       const corTexto = nivel === 'PERIGO' ? '#fff' : '#000';
 
       blocoBanner = `
-        <div style="margin-top:8px; background:${corBanner}; color:${corTexto}; padding:8px; border-radius:6px; font-size:11px; line-height:1.35;">
+        <div style="margin-top:8px; background:${corBanner}; color:${corTexto}; padding:8px; border-radius:4px; font-size:11px; line-height:1.35;">
           <div style="font-weight:bold; font-size:12px;">⚠️ ${tituloAlerta}</div>
           <div style="margin:2px 0;">${descAlerta}</div>
           <div style="margin-top:4px; padding-top:4px; border-top:1px solid rgba(0,0,0,0.2);">
@@ -162,57 +216,15 @@ async function lerClima(lat, lng, nome, mover) {
     }
 
     const corGlobo = nivel === 'PERIGO' ? '#ff0055' : (nivel === 'ATENCAO' ? '#ffb703' : '#00f5d4');
-    world.ringsData([{ lat, lng, cor: corGlobo }]);
-    world.labelsData([{ lat, lng, nome: nome.split(',')[0] }]);
+    if (pontosCidade.length === 0) {
+      world.ringsData([{ lat, lng, cor: corGlobo }]);
+      world.labelsData([{ lat, lng, nome: nome.split(',')[0] }]);
+    }
     world.arcsData([{ startLat: lat + 8, startLng: lng - 12, endLat: lat, endLng: lng }]);
     if (mover) {
       retomarOrbita();
-      const hostWindy = 'embed.' + 'windy.' + 'com';
-      const urlWindy = ['https:', '', hostWindy, 'embed2.html'].join('/') + `?lat=${lat}&lon=${lng}&zoom=9&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`;
-      const frame = document.getElementById('mapaWindy');
-      if (frame) frame.src = urlWindy;
     }
-
-    reg = {
-      nome, chuva, chuva3h, solo, temp: c.temperature_2m, umid, vento,
-      incidente: tituloAlerta || 'Normalidade Operacional',
-      local: localExato,
-      data: new Date().toLocaleString('pt-BR')
-    };
-
-    const card = document.getElementById('cardDados');
-    card.className = nivel === 'PERIGO' ? 'card critico' : 'card';
-    card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <div>
-          <div style="font-size:13px; font-weight:bold; color:#fff;">📍 ${nome}</div>
-          <div style="font-size:11px; color:#8ecae6;">${infoClima.texto} • Sensação ${sensacao}°C</div>
-        </div>
-        <div style="text-align:right;">
-          <span style="font-size:22px;">${infoClima.icone}</span>
-          <span style="font-size:19px; font-weight:bold; color:#fff;">${Math.round(c.temperature_2m)}°</span>
-        </div>
-      </div>
-      <div class="grid">
-        <div class="box">🌧️ Chuva: <b>${chuva} mm</b></div>
-        <div class="box">💨 Vento: <b>${vento} km/h</b></div>
-        <div class="box">⛰️ Solo: <b>${solo}%</b></div>
-        <div class="box">💧 Umidade: <b>${umid}%</b></div>
-      </div>
-      <div style="margin-top:6px; font-size:11px; color:#8ecae6;">📡 Próximas 3h: <b>${chuva3h} mm</b> previstos</div>
-      ${blocoBanner}`;
-  } catch (erro) {
-    document.getElementById('cardDados').innerText = 'Falha satélite: ' + erro.message;
-  }
-}
-
-function gerarNF() {
-  const agora = new Date();
-  const protocolo = `RC-${agora.getFullYear()}${(agora.getMonth()+1).toString().padStart(2,'0')}-${Math.floor(1000 + Math.random() * 9000)}`;
-  const mesRef = agora.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
-
-  document.getElementById('printArea').innerHTML = `
-    <div style="font-family: Arial, sans-serif; color: #1a1a1a; border: 2px solid #0f172a; padding: 25px; max-width: 800px; margin: auto;">
-      <div style="display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 15px;">
-        <div>
-    
+    const hostWindy = 'embed.' + 'windy.' + 'com';
+    const urlWindy = ['https:', '', hostWindy, 'embed2.html'].join('/') + `?lat=${lat}&lon=${lng}&zoom=9&overlay=rain&product=ecmwf&metricWind=km%2Fh&metricTemp=%C2%B0C`;
+    const frame = document.getElementById('mapaWindy');
+        
