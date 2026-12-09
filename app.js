@@ -86,7 +86,7 @@ async function iniciarSaaS() {
       setInterval(() => {
         if (!world.controls().autoRotate) return;
         const p = pontosCidade[indicePatrulha % pontosCidade.length];
-        world.pointOfView({ lat: p.lat - 0.12, lng: p.lng, altitude: 0.32 }, 2000);
+        world.pointOfView({ lat: p.lat - 1.5, lng: p.lng, altitude: 0.55 }, 2000);
         const sub = document.getElementById('timerTxt');
         if (sub) sub.innerText = `PATRULHA: ${p.nome_ponto} (${p.categoria})`;
         indicePatrulha++;
